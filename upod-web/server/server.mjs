@@ -364,6 +364,10 @@ async function handleApi(req, res, url) {
   // through it: the one source that touches private data is gated by a
   // k-anonymity threshold before it can influence the list at all (see
   // libraryArtists in trends/sources.mjs).
+  if ((path === "/trends" || path === "/trends/suggestions") && method === "OPTIONS") {
+    return send(res, 204, "", { ...TRENDS_CORS, "access-control-allow-headers": "accept, content-type" });
+  }
+
   if (path === "/trends" && method === "GET") {
     const limit = Math.min(50, Number(url.searchParams.get("limit")) || 20);
     const data = trendsFor(db, { limit });
@@ -379,7 +383,7 @@ async function handleApi(req, res, url) {
       },
       // An hour. The underlying figures change weekly, so this is about
       // sparing the app a round trip rather than about freshness.
-      { "cache-control": "public, max-age=3600" }
+      { "cache-control": "public, max-age=3600", ...TRENDS_CORS }
     );
   }
 
@@ -397,7 +401,7 @@ async function handleApi(req, res, url) {
         // has never run", which deserve different fallbacks.
         hasRun: Boolean(data.lastRun?.finished_at),
       },
-      { "cache-control": "public, max-age=3600" }
+      { "cache-control": "public, max-age=3600", ...TRENDS_CORS }
     );
   }
 
@@ -548,6 +552,22 @@ async function handleApi(req, res, url) {
 }
 
 let trendsRunning = false;
+
+// Open CORS on the two public trends GETs, and deliberately nowhere
+// else — never on anything under /api/sync, /api/me or the auth
+// endpoints, where it would turn any website the user visits into a
+// client for their account.
+//
+// It is safe here precisely because these two are already public,
+// read-only and unauthenticated: everything they serve is derived from
+// public YouTube metadata, so a cross-origin reader learns nothing it
+// couldn't get by asking directly. What it buys is uPod running in a
+// plain browser (`npm run dev`), where the WebView bridge that
+// sidesteps CORS on Android and desktop doesn't exist.
+const TRENDS_CORS = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-methods": "GET, OPTIONS",
+};
 
 // --- static files -----------------------------------------------------------
 
