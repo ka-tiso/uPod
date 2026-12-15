@@ -10,6 +10,7 @@ const TITLES = {
   studio: "Studio",
   playlist: "Playlist",
   karaoke: "Karaoke Mode",
+  agent: "Agent",
 };
 
 export default function TopBar({ onMenu, screen }) {

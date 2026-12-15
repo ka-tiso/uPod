@@ -225,6 +225,80 @@ public class AudioDownloadPlugin extends Plugin {
         });
     }
 
+    // The other half of what a conversational search needs: full
+    // metadata for URLs that are already known, rather than a fresh
+    // search.
+    //
+    // Two jobs, both of which the flat search above cannot do:
+    //
+    //   1. Enrichment. A flat search result has no upload_date, so
+    //      "released in the last week" cannot be checked from it. One
+    //      non-flat --dump-json over a handful of watch URLs answers
+    //      that for all of them in a single process, which is far
+    //      cheaper than a full extraction per candidate inside search().
+    //
+    //   2. Listing. Pointed at a channel's /playlists tab with
+    //      flat=true, this returns that artist's own album playlists —
+    //      which is where an album is most likely to exist as a
+    //      complete, correctly ordered thing. Pointed at one of those
+    //      playlists it returns the tracks in it.
+    //
+    // Several URLs are passed in one call deliberately: yt-dlp accepts
+    // them positionally and shares one interpreter start-up between
+    // them, and on a phone that start-up is the expensive part.
+    @PluginMethod
+    public void inspect(PluginCall call) {
+        final JSArray urls = call.getArray("urls");
+        final boolean flat = Boolean.TRUE.equals(call.getBoolean("flat", false));
+        // Caps how much of a long channel or playlist is walked. A
+        // prolific artist's /playlists tab can run to hundreds of
+        // entries, and the window only ever shows a handful.
+        final int max = call.getInt("max", 0);
+        if (urls == null || urls.length() == 0) {
+            call.reject("At least one URL is required.");
+            return;
+        }
+
+        worker.execute(() -> {
+            try {
+                ensureEngine();
+                // Built out by hand rather than handed urls.toList():
+                // JSArray's toList() is generic on its return type, so
+                // it would be inferred as List<String> and then throw a
+                // ClassCastException at the first non-string element.
+                java.util.List<String> targets = new java.util.ArrayList<>();
+                for (int i = 0; i < urls.length(); i++) {
+                    Object raw = urls.get(i);
+                    if (raw != null) targets.add(String.valueOf(raw));
+                }
+                YoutubeDLRequest request = new YoutubeDLRequest(targets);
+                if (flat) request.addOption("--flat-playlist");
+                request.addOption("--dump-json");
+                request.addOption("--no-warnings");
+                // Without this a watch URL that happens to carry a
+                // ?list= would quietly expand into the whole playlist.
+                if (!flat) request.addOption("--no-playlist");
+                if (max > 0) request.addOption("--playlist-end", String.valueOf(max));
+
+                YoutubeDLResponse response = YoutubeDL.getInstance().execute(request);
+
+                JSArray results = new JSArray();
+                String out = response.getOut();
+                if (out != null) {
+                    for (String line : out.split("\n")) {
+                        String trimmed = line.trim();
+                        if (trimmed.startsWith("{")) results.put(trimmed);
+                    }
+                }
+                JSObject ret = new JSObject();
+                ret.put("results", results);
+                call.resolve(ret);
+            } catch (Exception e) {
+                call.reject(describe(e), e);
+            }
+        });
+    }
+
     // Resolves as soon as the job is queued, not when it finishes —
     // progress and the final result arrive as events, keyed by the
     // caller's `id`, so the sheet can close immediately and the download

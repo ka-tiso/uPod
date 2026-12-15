@@ -43,6 +43,7 @@ import Karaoke from "./screens/Karaoke";
 import Settings from "./screens/Settings";
 import ReviewTracks from "./screens/ReviewTracks";
 import WelcomeOnboarding from "./screens/WelcomeOnboarding";
+import AgentChat from "./screens/AgentChat";
 import { AllFilesAccess } from "./utils/allFilesAccess";
 import { getFontStack } from "./utils/fonts";
 import { accentTextColor, accentFillColor } from "./utils/accentColor";
@@ -63,6 +64,7 @@ const SCREEN_BACK_TARGETS = {
   studio: "library",
   settings: "library",
   reviewtracks: "settings",
+  agent: "library",
 };
 
 // Ceiling on how long the splash may stay up waiting for hydration. It is
@@ -153,6 +155,11 @@ function Shell() {
   // Metadata for a shared Spotify link, resolved while the sheet is up
   // so the user can see which track uPod is about to go looking for.
   const [spotify, setSpotify] = useState({ resolving: false, track: null, error: null });
+  // Agent mode's handoff. Holds the candidate the user picked out of the
+  // matches window until they've chosen a quality for it — the same
+  // sheet a shared link gets, because by this point it IS a shared link,
+  // just one the agent found rather than one the share sheet brought in.
+  const [agentPick, setAgentPick] = useState(null);
 
   // Hardware/gesture back button: without this, @capacitor/app's default
   // behavior (no web history to fall back on, since this is a plain state
@@ -346,12 +353,22 @@ function Shell() {
     },
   };
 
-  async function startDownload(url, preset, track) {
+  // `pick` is Agent mode's: a YouTube URL the user has already chosen
+  // from the matches window, with a name and a label worked out from the
+  // conversation. It deliberately does NOT go through the `track`
+  // branch below — that branch exists to *find* a YouTube upload for a
+  // Spotify link, and re-searching for something already picked would
+  // throw away the choice the user just made about the source.
+  async function startDownload(url, preset, track, pick) {
     // A resolved Spotify track names itself; anything else is named by
     // source and quality until yt-dlp reports a real title. Either is
     // enough to tell two concurrent downloads apart, which a bare
     // "Downloading…" would not be.
-    const label = track ? `${track.artist} · ${track.title}` : `${describeSource(url)} · ${preset.label}`;
+    const label = pick?.label
+      ? pick.label
+      : track
+        ? `${track.artist} · ${track.title}`
+        : `${describeSource(url)} · ${preset.label}`;
     const id = newDownloadId();
     liveJobsRef.current.add(id);
     sharedUrlRef.current = url;
@@ -363,7 +380,7 @@ function Shell() {
 
     try {
       let target = url;
-      let outputName;
+      let outputName = pick?.outputName || undefined;
 
       if (track) {
         // Spotify's own audio is DRM'd, so the download is really a
@@ -722,6 +739,19 @@ function Shell() {
               <PlaylistDetail playlist={activePlaylist} onBack={() => setScreen(playlistOrigin)} />
             )}
             {screen === "karaoke" && <Karaoke />}
+            {screen === "agent" && (
+              <AgentChat
+                onDownload={(pick) => {
+                  // A bare URL pasted into the chat has no candidate
+                  // behind it, so it goes down the ordinary shared-link
+                  // path (Spotify resolution and all). A pick from the
+                  // matches window is already resolved, and must not be
+                  // re-searched.
+                  if (pick.title || pick.cover) setAgentPick(pick);
+                  else setSharedUrl(pick.url);
+                }}
+              />
+            )}
             {screen === "settings" && <Settings onOpenReviewTracks={() => setScreen("reviewtracks")} />}
             {screen === "reviewtracks" && <ReviewTracks onBack={() => setScreen("settings")} />}
           </div>
@@ -772,6 +802,28 @@ function Shell() {
                 clearArrivals();
                 clearDownloadNotifications([]);
               }}
+            />
+          )}
+          {agentPick && (
+            <DownloadAudioModal
+              url={agentPick.url}
+              // The sheet's "resolved" slot was built for a Spotify
+              // lookup, but it wants exactly what the agent already
+              // has: a title, a by-line and a cover. The YouTube
+              // thumbnail the user approved in the matches window is
+              // the cover shown here, so the sheet confirms the same
+              // artwork rather than a different one.
+              resolved={{ title: agentPick.title, artist: agentPick.channel, cover: agentPick.cover }}
+              resolving={false}
+              resolveError={null}
+              onPick={(preset) => {
+                startDownload(agentPick.url, preset, null, {
+                  outputName: agentPick.suggestedName,
+                  label: agentPick.title,
+                });
+                setAgentPick(null);
+              }}
+              onClose={() => setAgentPick(null)}
             />
           )}
           {sharedUrl && (
