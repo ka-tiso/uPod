@@ -39,6 +39,7 @@ test/             detect.test.mjs, api.test.mjs
 ```
 node upod-web/test/detect.test.mjs    # 47 checks — real user-agent strings
 node upod-web/test/api.test.mjs       # 66 checks — starts the server, drives it over HTTP
+node upod-web/test/trends.test.mjs    # 59 checks — ISO weeks, streaks, classification, ranking
 ```
 
 The API tests cover the things that matter if this ever holds somebody's
@@ -170,6 +171,109 @@ The uploads are *compressed* copies on purpose. This is a way to pick up
 where you left off, not a backup of master files — conflating the two
 would quietly turn 2 GB into a tenth of a real library. The account page
 says so where someone will actually read it.
+
+---
+
+## The trends worker
+
+Answers one question weekly: **whose name keeps turning up in YouTube
+videos that aren't music?**
+
+That exclusion is the whole idea. Every working artist has music videos;
+the count of those says how much they have *released*. The interviews,
+reactions, breakdowns, news segments and podcast clips say how much they
+are being *talked about* — and someone with forty of those this week is
+in the conversation whether or not they put anything out.
+
+```
+node upod-web/server/trends/worker.mjs --once              # one run
+node upod-web/server/trends/worker.mjs --once --billboard  # with the chart source
+node upod-web/server/trends/worker.mjs --show              # what it found
+node upod-web/server/trends/worker.mjs --suggestions       # what the Agent will say
+node upod-web/server/server.mjs --trends                   # run it weekly in-process
+```
+
+Roughly 14 seconds per artist at the default concurrency of 2, so a
+40-artist run is about 9 minutes. It is a weekly background job; the
+app never waits on it.
+
+### How a count is made
+
+Two yt-dlp calls per artist, no more:
+
+1. A flat search over YouTube's own "this week" filter — the date
+   filtering happens server-side, so nothing older is fetched and
+   discarded.
+2. **One** multi-URL extraction over the top ~10 results. This is what
+   yields `categories`, the only trustworthy music/not-music signal
+   (titles lie, categories don't). One process for all ten shares the
+   interpreter start-up, which is most of the cost.
+
+Results that don't actually name the artist are dropped before anything
+is paid for them — otherwise every artist with a short common name looks
+enormous. The artist's own channel and their `- Topic` channel are
+always music by definition. `sampled` is stored next to every count, so
+the ratio of verified to title-guessed is always visible rather than
+implied.
+
+### Ranking
+
+By conversation, not by chart. A chart position is only ever an *input*:
+it decides who is worth asking about, then YouTube decides who is
+actually being discussed. Someone at number forty who is in everybody's
+podcast outranks a number three nobody has mentioned since release —
+the question is "whose song might you want right now", not "what sold".
+
+A streak counts for a lot (`sqrt`, so four weeks beats one spike without
+a six-month fixture burying everyone forever), and a gap ends it: loud
+in October and silent since is not trending, however big October was.
+
+### Sources
+
+| Source | Default | Notes |
+|---|---|---|
+| `seed` | **on** | `server/trends/seed-artists.json`, just names. Always works, no external dependency. |
+| `library` | **on** | Artists in synced libraries, behind a k-anonymity threshold. |
+| `billboard` | **off** | Opt-in with `--billboard`. |
+
+**On the library source.** The trends list is public, so feeding one
+account's library straight in would slowly publish what that person
+listens to. An artist must appear in at least **3 distinct accounts** to
+count. The exception is a server with a single account, where there is
+no one to hide among and nothing to leak — a personal install is the
+common case here and shouldn't be crippled to protect a crowd that
+doesn't exist.
+
+**On Billboard.** They publish no API, so this reads the public chart
+page, and it is **off by default on purpose** — their terms are their
+own and enabling it should be a decision made knowingly rather than
+inherited from a default. What it keeps is deliberately minimal: an
+artist name and an integer position, which are facts. Nothing else —
+no titles, labels, movement, weeks-on or editorial — is stored or
+served, and the chart is never reproduced or displayed as a chart. The
+parse is shallow and will break when Billboard reskins; when it does it
+returns no names and the worker carries on with its other sources,
+which is the correct failure rather than a confident wrong list.
+
+### Endpoints
+
+```
+GET  /api/trends?limit=20          → ranked artists, counts, streaks, deltas
+GET  /api/trends/suggestions?limit=6  → what the Agent screen renders
+POST /api/trends/run               → kick a run (signed in; it's expensive)
+```
+
+The two `GET`s are **unauthenticated on purpose**: the Agent screen asks
+for them before anyone has signed in, and most people installing uPod
+never make an account at all. Everything served is derived from public
+YouTube metadata, and the one source touching private data is gated as
+above.
+
+The scheduler checks hourly whether a row exists for the current ISO
+week rather than firing a weekly timer — a weekly timer assumes the
+process lives a week, and this one gets restarted by deploys and
+reboots. Asking "is this week done?" survives any amount of downtime and
+catches up on its own.
 
 ---
 

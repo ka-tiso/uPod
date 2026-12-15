@@ -25,6 +25,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { pipeline } from "node:stream/promises";
 
 import { openDatabase, makeQueries, blobPath, KINDS, DEFAULT_QUOTA } from "./db.mjs";
+import { initTrends, isoWeek } from "./trends/store.mjs";
+import { runOnce, trendsFor, suggestionsFor, loadConfig } from "./trends/worker.mjs";
 import {
   hashPassword,
   verifyPassword,
@@ -63,6 +65,20 @@ const MAX_JSON = 256 * 1024;
 
 const db = openDatabase(join(DATA, "upod.sqlite"));
 const q = makeQueries(db);
+// Shares the account database — one file to back up, one to lose.
+initTrends(db);
+
+// The trends worker. Off unless asked for, because it spends real time
+// in yt-dlp and a server that only serves downloads shouldn't be doing
+// that uninvited. `--trends` runs it in-process on a weekly timer;
+// otherwise the CLI (server/trends/worker.mjs --once) or cron can drive
+// it and this process just reads what it wrote.
+const TRENDS_ENABLED = process.argv.includes("--trends") || process.env.UPOD_TRENDS === "1";
+const TRENDS_CONFIG = loadConfig({
+  sources: {
+    billboard: process.argv.includes("--billboard") || process.env.UPOD_BILLBOARD === "1",
+  },
+});
 await mkdir(BLOBS, { recursive: true });
 await mkdir(TMP, { recursive: true });
 
@@ -339,6 +355,71 @@ async function handleApi(req, res, url) {
     return fail(res, 405, "Method not allowed.", "bad_method");
   }
 
+  // --- trends ---
+  //
+  // Unauthenticated, deliberately. The Agent screen asks for these
+  // before anyone has signed in — most people installing uPod never
+  // make an account at all — and everything served here is derived from
+  // public YouTube metadata. Nothing account-specific is reachable
+  // through it: the one source that touches private data is gated by a
+  // k-anonymity threshold before it can influence the list at all (see
+  // libraryArtists in trends/sources.mjs).
+  if (path === "/trends" && method === "GET") {
+    const limit = Math.min(50, Number(url.searchParams.get("limit")) || 20);
+    const data = trendsFor(db, { limit });
+    return send(
+      res,
+      200,
+      {
+        week: data.week,
+        artists: data.artists,
+        lastRun: data.lastRun
+          ? { week: data.lastRun.week, finishedAt: data.lastRun.finished_at, artists: data.lastRun.artists }
+          : null,
+      },
+      // An hour. The underlying figures change weekly, so this is about
+      // sparing the app a round trip rather than about freshness.
+      { "cache-control": "public, max-age=3600" }
+    );
+  }
+
+  // What the Agent screen renders as its suggestion chips.
+  if (path === "/trends/suggestions" && method === "GET") {
+    const limit = Math.min(12, Number(url.searchParams.get("limit")) || 6);
+    const data = suggestionsFor(db, { limit });
+    return send(
+      res,
+      200,
+      {
+        week: data.week,
+        suggestions: data.suggestions,
+        // So a client can tell "nothing trending yet" from "the worker
+        // has never run", which deserve different fallbacks.
+        hasRun: Boolean(data.lastRun?.finished_at),
+      },
+      { "cache-control": "public, max-age=3600" }
+    );
+  }
+
+  // Kicking a run by hand. Signed in only: it is expensive, and an open
+  // endpoint that starts a long yt-dlp job is a free denial of service.
+  if (path === "/trends/run" && method === "POST") {
+    const auth = requireUser(req, res);
+    if (!auth) return undefined;
+    if (trendsRunning) return fail(res, 409, "A trends run is already going.", "already_running");
+    trendsRunning = true;
+    // Answered immediately — a full run is minutes, far longer than any
+    // sensible request timeout.
+    send(res, 202, { started: true, week: isoWeek() });
+    runOnce(db, TRENDS_CONFIG, { log: (line) => console.log(`[trends] ${line}`) })
+      .then((r) => console.log(`[trends] manual run done — ${r.counted} artists`))
+      .catch((err) => console.error("[trends] manual run failed:", err))
+      .finally(() => {
+        trendsRunning = false;
+      });
+    return undefined;
+  }
+
   // --- the manifest a client syncs against ---
   if (path === "/sync/manifest" && method === "GET") {
     const auth = requireUser(req, res);
@@ -466,6 +547,8 @@ async function handleApi(req, res, url) {
   return fail(res, 404, "No such endpoint.", "not_found");
 }
 
+let trendsRunning = false;
+
 // --- static files -----------------------------------------------------------
 
 const TYPES = {
@@ -589,6 +672,36 @@ const server = createServer(async (req, res) => {
 // process open on its own.
 setInterval(() => q.pruneSessions.run(now()), 3600_000).unref();
 
+// The trends worker, when asked for with --trends.
+//
+// Checked hourly rather than scheduled weekly, because a weekly timer
+// assumes the process lives a week — and this one gets restarted by
+// deploys, reboots and crashes. Asking "is there a row for this ISO
+// week yet?" is the same question, survives any amount of downtime, and
+// catches up on its own the first hour after coming back.
+if (TRENDS_ENABLED) {
+  const maybeRun = async () => {
+    if (trendsRunning) return;
+    const week = isoWeek();
+    const done = db.prepare("SELECT 1 FROM trend_observations WHERE week = ? LIMIT 1").get(week);
+    if (done) return;
+    trendsRunning = true;
+    console.log(`[trends] starting run for ${week}`);
+    try {
+      const result = await runOnce(db, TRENDS_CONFIG, { log: (line) => console.log(`[trends] ${line}`) });
+      console.log(`[trends] ${week} done — ${result.counted} artists`);
+    } catch (err) {
+      console.error("[trends] run failed:", err);
+    } finally {
+      trendsRunning = false;
+    }
+  };
+  // A minute's grace after boot, so a restart doesn't put a yt-dlp
+  // storm in front of the first visitor.
+  setTimeout(maybeRun, 60_000).unref();
+  setInterval(maybeRun, 3600_000).unref();
+}
+
 // Only listen when run directly, so the test file can import this module
 // and drive the handlers without a port.
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -597,6 +710,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     console.log(`  site      ${PUBLIC}`);
     console.log(`  releases  ${RELEASES}`);
     console.log(`  data      ${DATA}`);
+    console.log(
+      `  trends    ${
+        TRENDS_ENABLED
+          ? `on (weekly${TRENDS_CONFIG.sources.billboard ? ", billboard enabled" : ""})`
+          : "off — run server/trends/worker.mjs --once, or pass --trends"
+      }`
+    );
     readFile(join(RELEASES, "manifest.json"), "utf8")
       .then((raw) => {
         const builds = Object.entries(JSON.parse(raw).builds || {});

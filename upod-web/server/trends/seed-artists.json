@@ -1,0 +1,34 @@
+{
+  "_comment": [
+    "Artists the worker watches when no chart source is enabled.",
+    "Just names — the worker goes and measures how much each is being",
+    "talked about, so the order here means nothing and being on the list",
+    "is not a claim that anybody is popular.",
+    "",
+    "Edit freely. This is the one source that always works and needs no",
+    "network beyond YouTube itself, so for a personal install it is",
+    "usually the only one worth having."
+  ],
+  "artists": [
+    "Burna Boy",
+    "Tyla",
+    "Playboi Carti",
+    "Asake",
+    "Chris Brown",
+    "Rema",
+    "Ayra Starr",
+    "Wizkid",
+    "Davido",
+    "Central Cee",
+    "Travis Scott",
+    "SZA",
+    "Doja Cat",
+    "Kendrick Lamar",
+    "Tems",
+    "Sampha",
+    "Cleo Sol",
+    "Little Simz",
+    "Dave",
+    "Olivia Dean"
+  ]
+}
