@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>uPod — your music, your player</title>
+<meta name="description" content="uPod is a music player you install yourself. Android, Windows, macOS and Linux.">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+
+<header class="site">
+  <div class="mark">u</div>
+  <div class="brand">uPod<small>it's all about you!</small></div>
+  <nav>
+    <a href="/" aria-current="page">Download</a>
+    <a href="/install.html">Installing</a>
+    <a href="/account.html">Account</a>
+  </nav>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <h1>Your music. Your player.<br>Nobody else's rules.</h1>
+    <p class="lede">
+      uPod is a music player you install yourself and keep. Your library lives on your own device —
+      it plays what you already own, finds and downloads what you don't, and answers to you rather
+      than to a subscription.
+    </p>
+  </section>
+
+  <!-- The whole point of the page. Filled in by js/landing.js once the
+       device has been worked out; the markup starts in a "still
+       checking" state rather than guessing, because showing the wrong
+       platform for a moment is worse than showing none. -->
+  <section class="card primary" id="download-card">
+    <div class="detect-row">
+      <div class="detect-icon" id="detect-icon"><span class="spinner"></span></div>
+      <div class="detect-text">
+        <div class="what" id="detect-what">Working out what you're on…</div>
+        <div class="sub" id="detect-sub">One moment.</div>
+      </div>
+      <span class="pill" id="detect-pill" hidden></span>
+    </div>
+
+    <div id="detect-reason"></div>
+
+    <div class="btn-row" id="detect-actions"></div>
+  </section>
+
+  <section class="card">
+    <h2>Every version</h2>
+    <p>If you're downloading for a different device than the one you're reading this on.</p>
+    <div class="alts" id="alts"></div>
+  </section>
+
+  <section class="card">
+    <h2>What it does</h2>
+    <p class="tight"><b>Plays your own files.</b> Points at a folder and reads it — tags, artwork, lyrics and all. No importing, no library it keeps hostage.</p>
+    <p class="tight"><b>Finds and fetches.</b> Ask its Agent for a track, an album or a playlist; it searches, shows you which channel each result came from, and downloads the one you approve.</p>
+    <p class="tight"><b>Cleans up after itself.</b> New arrivals get a naming and artwork pass before they join the library.</p>
+    <p class="tight"><b>Carries on where you left off.</b> With an account, your playlists, lyrics and a compressed copy of your library follow you between devices.</p>
+  </section>
+
+  <section class="card">
+    <h2>Honest notes</h2>
+    <p class="tight">uPod isn't on the Play Store or the App Store, and isn't going to be. It's distributed as a file you install yourself, which is why the Android page has a few extra steps.</p>
+    <p class="tight">It has no iOS version and can't have one — <a href="/install.html#ios">the reasons are here</a>, and they aren't ours to fix.</p>
+    <p class="tight">Downloads come from whatever the source actually serves. uPod won't claim a 128 kbps stream is lossless just because it re-encoded it into a bigger file.</p>
+  </section>
+
+</main>
+
+<footer class="site">
+  uPod · installed by hand, owned outright.
+  <span id="release-line" class="muted"></span>
+</footer>
+
+<script type="module" src="/js/landing.js"></script>
+</body>
+</html>

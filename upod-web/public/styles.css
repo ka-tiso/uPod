@@ -1,0 +1,388 @@
+/* upod-web/public/styles.css
+   The site's whole stylesheet. Deliberately one file and no build step:
+   this is a download page and an account page, and anything that needs
+   compiling to serve two pages is a liability on a project whose entire
+   distribution model is "a file you can host anywhere".
+
+   Colours follow the app's Matte Obsidian theme so the site and the
+   thing it hands you look like the same product. */
+
+:root {
+  --bg: #0a0a0c;
+  --bg-raise: #121216;
+  --panel: #17171d;
+  --panel-strong: #1e1e25;
+  --border: #26262f;
+  --text: #f2f2f5;
+  --text-dim: #9a9aa8;
+  --accent: #7c5cff;
+  --accent-soft: rgba(124, 92, 255, 0.14);
+  --good: #3ddc97;
+  --warn: #ffb020;
+  --bad: #ff5d5d;
+  --radius: 14px;
+  --maxw: 880px;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f6f6f9;
+    --bg-raise: #fff;
+    --panel: #fff;
+    --panel-strong: #f0f0f5;
+    --border: #e2e2ea;
+    --text: #15151a;
+    --text-dim: #63636f;
+    --accent-soft: rgba(124, 92, 255, 0.1);
+  }
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(900px 500px at 50% -10%, rgba(124, 92, 255, 0.16), transparent 70%),
+    var(--bg);
+  color: var(--text);
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+  line-height: 1.55;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+a { color: var(--accent); }
+
+.wrap { max-width: var(--maxw); margin: 0 auto; padding: 0 20px; }
+
+/* --- header ------------------------------------------------------------ */
+
+header.site {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 22px 20px;
+  max-width: var(--maxw);
+  margin: 0 auto;
+}
+
+.mark {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(145deg, var(--accent), #4b2fd6);
+  color: #fff;
+  font-weight: 800;
+  font-size: 17px;
+  flex-shrink: 0;
+}
+
+.brand { font-weight: 700; font-size: 16px; letter-spacing: -0.01em; }
+.brand small { display: block; font-weight: 400; font-size: 11.5px; color: var(--text-dim); }
+
+header.site nav { margin-left: auto; display: flex; gap: 6px; }
+
+header.site nav a {
+  padding: 7px 12px;
+  border-radius: 9px;
+  font-size: 13px;
+  text-decoration: none;
+  color: var(--text-dim);
+}
+header.site nav a:hover { background: var(--panel); color: var(--text); }
+header.site nav a[aria-current="page"] { background: var(--panel); color: var(--text); }
+
+/* --- hero --------------------------------------------------------------- */
+
+.hero { text-align: center; padding: 26px 0 8px; }
+
+.hero h1 {
+  font-size: clamp(30px, 6vw, 46px);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  margin: 0 0 12px;
+}
+
+.hero p.lede {
+  font-size: clamp(15px, 2.4vw, 17px);
+  color: var(--text-dim);
+  max-width: 54ch;
+  margin: 0 auto;
+}
+
+/* --- cards -------------------------------------------------------------- */
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px;
+  margin: 16px 0;
+}
+
+.card h2 { margin: 0 0 4px; font-size: 16px; letter-spacing: -0.01em; }
+.card h3 { margin: 18px 0 6px; font-size: 14px; }
+.card p { margin: 6px 0; font-size: 13.5px; color: var(--text-dim); }
+.card p.tight { margin: 2px 0; }
+
+/* The download card gets a lift — it's the point of the page. */
+.card.primary {
+  background: linear-gradient(180deg, var(--accent-soft), transparent 60%), var(--panel);
+  border-color: rgba(124, 92, 255, 0.4);
+}
+
+/* --- the detected-device box -------------------------------------------- */
+
+.detect-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.detect-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--panel-strong);
+  font-size: 22px;
+  flex-shrink: 0;
+}
+
+.detect-text { flex: 1; min-width: 190px; }
+.detect-text .what { font-weight: 650; font-size: 15px; }
+.detect-text .sub { font-size: 12.5px; color: var(--text-dim); }
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+.pill.yes { background: rgba(61, 220, 151, 0.16); color: var(--good); }
+.pill.caveat { background: rgba(255, 176, 32, 0.16); color: var(--warn); }
+.pill.no { background: rgba(255, 93, 93, 0.16); color: var(--bad); }
+
+/* --- buttons ------------------------------------------------------------ */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 20px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--panel-strong);
+  color: var(--text);
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.btn:hover { border-color: var(--accent); }
+.btn.go { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.go:hover { filter: brightness(1.08); }
+.btn.wide { width: 100%; }
+.btn[disabled], .btn.disabled { opacity: 0.45; cursor: not-allowed; }
+.btn.small { min-height: 36px; padding: 0 13px; font-size: 13px; }
+
+.btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+
+/* --- notices ------------------------------------------------------------ */
+
+.notice {
+  display: flex;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 11px;
+  font-size: 13px;
+  margin: 12px 0;
+  border: 1px solid var(--border);
+  background: var(--panel-strong);
+  color: var(--text-dim);
+}
+.notice.bad { border-color: rgba(255, 93, 93, 0.35); background: rgba(255, 93, 93, 0.07); }
+.notice.warn { border-color: rgba(255, 176, 32, 0.3); background: rgba(255, 176, 32, 0.06); }
+.notice.good { border-color: rgba(61, 220, 151, 0.3); background: rgba(61, 220, 151, 0.06); }
+.notice b { color: var(--text); font-weight: 650; }
+
+/* --- the other-platforms list ------------------------------------------- */
+
+.alts { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+
+.alt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 13px;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  background: var(--panel-strong);
+  text-decoration: none;
+  color: var(--text);
+  font-size: 13.5px;
+}
+.alt:hover { border-color: var(--accent); }
+.alt .sub { display: block; font-size: 11.5px; color: var(--text-dim); font-weight: 400; }
+.alt .ico { font-size: 18px; }
+.alt.off { opacity: 0.5; pointer-events: none; }
+
+/* --- step lists ---------------------------------------------------------- */
+
+ol.steps { margin: 10px 0; padding-left: 0; list-style: none; counter-reset: step; }
+
+ol.steps > li {
+  counter-increment: step;
+  position: relative;
+  padding: 0 0 14px 38px;
+  font-size: 13.5px;
+  color: var(--text-dim);
+}
+ol.steps > li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+}
+ol.steps > li b { color: var(--text); font-weight: 650; }
+ol.steps > li .path {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--panel-strong);
+  border: 1px solid var(--border);
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 12px;
+  color: var(--text);
+}
+
+/* --- tabs ---------------------------------------------------------------- */
+
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
+
+.tab {
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.tab[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+/* --- forms --------------------------------------------------------------- */
+
+.field { margin-bottom: 12px; }
+.field label { display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 5px; }
+
+.field input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 13px;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  background: var(--bg-raise);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px; /* 16px stops mobile Safari zooming the page on focus */
+}
+.field input:focus { outline: none; border-color: var(--accent); }
+.field .hint { font-size: 11.5px; color: var(--text-dim); margin-top: 4px; }
+
+/* --- data table ---------------------------------------------------------- */
+
+.rows { display: flex; flex-direction: column; gap: 7px; }
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 12px;
+  border-radius: 11px;
+  background: var(--panel-strong);
+  border: 1px solid var(--border);
+  font-size: 13px;
+}
+.row .grow { flex: 1; min-width: 0; }
+.row .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .meta { font-size: 11.5px; color: var(--text-dim); }
+
+.empty {
+  text-align: center;
+  padding: 26px 14px;
+  color: var(--text-dim);
+  font-size: 13px;
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+}
+
+/* --- misc ---------------------------------------------------------------- */
+
+.muted { color: var(--text-dim); }
+.small { font-size: 12px; }
+code {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 0.92em;
+  background: var(--panel-strong);
+  padding: 1.5px 5px;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+}
+pre {
+  background: var(--panel-strong);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+  overflow-x: auto;
+  font-size: 12.5px;
+}
+pre code { background: none; border: none; padding: 0; }
+
+hr.sep { border: none; border-top: 1px solid var(--border); margin: 18px 0; }
+
+footer.site {
+  max-width: var(--maxw);
+  margin: 30px auto 0;
+  padding: 18px 20px 40px;
+  border-top: 1px solid var(--border);
+  color: var(--text-dim);
+  font-size: 12px;
+}
+
+[hidden] { display: none !important; }
+
+.spinner {
+  width: 15px;
+  height: 15px;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 800ms linear infinite;
+  display: inline-block;
+}
+@keyframes spin { to { transform: rotate(360deg); } }

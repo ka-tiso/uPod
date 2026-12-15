@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your uPod account</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+
+<header class="site">
+  <div class="mark">u</div>
+  <div class="brand">uPod<small>it's all about you!</small></div>
+  <nav>
+    <a href="/">Download</a>
+    <a href="/install.html">Installing</a>
+    <a href="/account.html" aria-current="page">Account</a>
+  </nav>
+</header>
+
+<main class="wrap">
+
+  <!-- Shown while the session is being checked. Without this the page
+       flashes the sign-in form at someone who is already signed in. -->
+  <section class="card" id="loading">
+    <div class="detect-row">
+      <div class="detect-icon"><span class="spinner"></span></div>
+      <div class="detect-text"><div class="what">Checking…</div></div>
+    </div>
+  </section>
+
+  <!-- ===================== SIGNED OUT ===================== -->
+  <section id="signed-out" hidden>
+    <div class="hero" style="text-align:left">
+      <h1 style="font-size:clamp(26px,5vw,36px)">Pick up where you left off</h1>
+      <p class="lede" style="margin:0">
+        An account keeps your playlists, your lyrics and a compressed copy of your library, so a new phone
+        or a second computer starts out as yours rather than empty.
+      </p>
+    </div>
+
+    <div class="card">
+      <div class="tabs" role="tablist" style="margin-bottom:14px">
+        <button class="tab" id="tab-signin" aria-selected="true">Sign in</button>
+        <button class="tab" id="tab-register" aria-selected="false">Create an account</button>
+      </div>
+
+      <form id="auth-form" novalidate>
+        <div class="field">
+          <label for="email">Email</label>
+          <input type="email" id="email" name="email" autocomplete="email" required>
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input type="password" id="password" name="password" autocomplete="current-password" required>
+          <div class="hint" id="password-hint" hidden>At least 10 characters. Length beats punctuation.</div>
+        </div>
+        <div id="auth-error"></div>
+        <button class="btn go wide" type="submit" id="auth-submit">Sign in</button>
+      </form>
+
+      <hr class="sep">
+      <p class="small muted" style="margin:0">
+        The address is only ever used to identify the account — there's no mail to send and nothing to
+        unsubscribe from. Passwords are stored as scrypt hashes, so a copy of the database isn't a copy of
+        your password.
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>What actually syncs</h2>
+      <p class="tight"><b>Playlists</b> — names, order, and which tracks are in them.</p>
+      <p class="tight"><b>Lyrics</b> — the <code>.lrc</code> files uPod fetched or you edited, timings included.</p>
+      <p class="tight"><b>Compressed audio</b> — a smaller copy of each track, so a new device has something to play straight away. Not your masters: these are for continuity, not backup.</p>
+      <p class="tight"><b>Artwork, settings and listening stats</b> — covers you've replaced, your theme and accent, your equaliser, and play counts.</p>
+      <div class="notice">
+        <span><b>What doesn't:</b> your original files. A 2 GB allowance wouldn't hold most libraries at full quality, and pretending otherwise would mean silently dropping tracks. uPod keeps the originals where they are — on your device, under your control.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== SIGNED IN ===================== -->
+  <section id="signed-in" hidden>
+    <div class="card primary">
+      <div class="detect-row">
+        <div class="detect-icon">👤</div>
+        <div class="detect-text">
+          <div class="what" id="who">—</div>
+          <div class="sub" id="since">—</div>
+        </div>
+        <button class="btn small" id="signout">Sign out</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Storage</h2>
+      <p id="usage-line">—</p>
+      <div style="height:9px;background:var(--panel-strong);border-radius:999px;overflow:hidden;border:1px solid var(--border)">
+        <div id="usage-bar" style="height:100%;width:0;background:var(--accent);transition:width .4s ease"></div>
+      </div>
+      <div class="rows" id="usage-kinds" style="margin-top:14px"></div>
+    </div>
+
+    <div class="card">
+      <h2>Your library here</h2>
+      <p>What this account is currently holding for you.</p>
+      <div id="items"></div>
+    </div>
+
+    <div class="card">
+      <h2>Connecting a device</h2>
+      <p>In uPod, open <span class="path">Settings › Account</span> and sign in with the same details. It'll offer to pull down whatever this account is holding.</p>
+      <p class="small muted">This server is at <code id="server-origin">—</code> — the app asks for that, so a self-hosted server works the same way as this one.</p>
+    </div>
+
+    <div class="card">
+      <h2 style="color:var(--bad)">Delete this account</h2>
+      <p>Removes the account, every blob stored against it, and all of its sessions. Immediate, and not reversible. Your own device keeps its music either way — nothing here is your only copy.</p>
+      <div id="delete-error"></div>
+      <div class="btn-row">
+        <button class="btn" id="delete-account">Delete everything</button>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site">uPod · installed by hand, owned outright.</footer>
+
+<script type="module" src="/js/account.js"></script>
+</body>
+</html>

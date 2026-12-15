@@ -1,0 +1,22 @@
+# Build artifacts are not kept in git. A 57 MB APK per commit would bloat
+# the repository permanently, and the files are reproducible: Gradle for
+# the APK, upod-desktop for the rest.
+#
+# Drop them into releases/ and re-run scripts/build-manifest.mjs. The
+# site HEAD-checks every artifact it is about to offer, so a manifest
+# that lists a file which isn't there degrades to the from-source route
+# instead of handing out a dead link.
+releases/*.apk
+releases/*.exe
+releases/*.msi
+releases/*.dmg
+releases/*.pkg
+releases/*.AppImage
+releases/*.deb
+releases/*.rpm
+releases/*.zip
+releases/*.tar.gz
+releases/*.tar.xz
+
+# The account server's own state.
+server/data/

@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Installing uPod</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+
+<header class="site">
+  <div class="mark">u</div>
+  <div class="brand">uPod<small>it's all about you!</small></div>
+  <nav>
+    <a href="/">Download</a>
+    <a href="/install.html" aria-current="page">Installing</a>
+    <a href="/account.html">Account</a>
+  </nav>
+</header>
+
+<main class="wrap">
+
+  <section class="hero" style="text-align:left">
+    <h1 style="font-size:clamp(26px,5vw,36px)">Installing uPod</h1>
+    <p class="lede" style="margin:0">
+      uPod doesn't come from an app store, so your device will try to stop you installing it.
+      That's the device doing its job — here's how to tell it you meant to.
+    </p>
+  </section>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" data-tab="android" aria-selected="true">Android</button>
+    <button class="tab" role="tab" data-tab="windows" aria-selected="false">Windows</button>
+    <button class="tab" role="tab" data-tab="macos" aria-selected="false">macOS</button>
+    <button class="tab" role="tab" data-tab="linux" aria-selected="false">Linux</button>
+    <button class="tab" role="tab" data-tab="ios" aria-selected="false">iPhone / iPad</button>
+  </div>
+
+  <!-- ===================== ANDROID ===================== -->
+  <section class="card" id="android" data-panel>
+    <h2>Android</h2>
+    <p>
+      Android refuses to install an app from outside the Play Store until you allow the specific app that
+      handed you the file — your browser, usually. The permission is per-app and it sticks, so this is a
+      one-time thing.
+    </p>
+
+    <div class="notice">
+      <span>
+        <b>Which set of steps?</b>
+        Android changed how this works in version 8. Pick whichever matches what you see —
+        if you're not sure, try the first set and look for the wording in step 3.
+      </span>
+    </div>
+
+    <h3>Android 8 and newer (almost certainly you)</h3>
+    <ol class="steps">
+      <li>Tap the download on <a href="/">the download page</a>. Your browser will warn you the file could be harmful — that warning appears for every APK ever downloaded. Choose <b>Download anyway</b>.</li>
+      <li>Open it, from the notification shade or from <span class="path">Files › Downloads</span>.</li>
+      <li>Android will say <b>"For your security, your phone isn't allowed to install unknown apps from this source"</b>. Tap <b>Settings</b> on that dialog — it takes you straight to the right screen, which saves hunting for it.</li>
+      <li>Turn on <b>Allow from this source</b>, then press back.</li>
+      <li>Tap <b>Install</b>. If Play Protect offers to scan it, let it — it'll come back clean, and declining looks more suspicious than it is.</li>
+      <li>Open uPod. It will ask for <b>All files access</b>: that's how it reads your music folder. Without it there's no library, and it's the only permission that matters.</li>
+    </ol>
+
+    <h3>Android 7 (the oldest version uPod supports)</h3>
+    <ol class="steps">
+      <li>Go to <span class="path">Settings › Security</span>.</li>
+      <li>Turn on <b>Unknown sources</b>. On Android 7 this is one global switch rather than per-app.</li>
+      <li>Download and open the APK, then tap <b>Install</b>.</li>
+      <li>Turn <b>Unknown sources</b> back off afterwards if you'd rather — uPod is already installed by then and doesn't need it again.</li>
+    </ol>
+
+    <h3>If the installer refuses outright</h3>
+    <p class="tight"><b>"App not installed"</b> with no other explanation is usually one of three things:</p>
+    <p class="tight">· An older uPod is already installed and was signed with a different key. Uninstall it first — back up anything in <span class="path">Settings › Export</span> beforehand.</p>
+    <p class="tight">· Not enough free space. The APK is around 57 MB and wants roughly double that while installing.</p>
+    <p class="tight">· The device is 32-bit, or x86. uPod is built for 64-bit ARM only; <a href="/">the download page</a> says so if that's you.</p>
+
+    <h3>Why it's this big</h3>
+    <p>
+      Most of the APK isn't uPod. It's a real copy of yt-dlp, with the CPython interpreter and ffmpeg it
+      needs, so downloading a track works on the phone itself rather than through somebody's server. That's
+      also why it keeps working when YouTube changes things, and why there's an "update the download engine"
+      button in Settings.
+    </p>
+  </section>
+
+  <!-- ===================== WINDOWS ===================== -->
+  <section class="card" id="windows" data-panel hidden>
+    <h2>Windows</h2>
+    <p>
+      Packaged installers aren't built yet (see <a href="#source">running from source</a>, which works
+      today). When one exists, this is what Windows will do about it.
+    </p>
+    <ol class="steps">
+      <li>Download the <span class="path">.exe</span>. Edge or Chrome may say it "isn't commonly downloaded" — that's a reputation score, not a scan result, and a new build has no reputation yet. Choose <b>Keep</b>.</li>
+      <li>Run it. <b>Windows protected your PC</b> appears, because the build isn't signed with a certificate.</li>
+      <li>Click <b>More info</b>, then <b>Run anyway</b>. Without clicking "More info" there is no way through that dialog — the button is hidden until you do.</li>
+      <li>If Windows Defender quarantines it, restore it from <span class="path">Virus &amp; threat protection › Protection history</span>.</li>
+    </ol>
+    <div class="notice warn">
+      <span><b>Why the warnings:</b> a code-signing certificate that satisfies SmartScreen costs a few hundred pounds a year and has to be renewed. For a player you install yourself, that cost would have to come from somewhere — so the honest trade is an unsigned build and a page that tells you exactly which dialogs to expect.</span>
+    </div>
+  </section>
+
+  <!-- ===================== MACOS ===================== -->
+  <section class="card" id="macos" data-panel hidden>
+    <h2>macOS</h2>
+    <p>
+      Packaged builds aren't made yet (see <a href="#source">running from source</a>). When they are,
+      Gatekeeper will have opinions.
+    </p>
+    <ol class="steps">
+      <li>Open the <span class="path">.dmg</span> and drag uPod into <b>Applications</b>.</li>
+      <li>Double-clicking it will fail: <b>"uPod can't be opened because Apple cannot check it for malicious software"</b>.</li>
+      <li>Right-click (or Control-click) the app and choose <b>Open</b>, then <b>Open</b> again on the dialog. The right-click route offers a way through; double-clicking never does.</li>
+      <li>On macOS 15 and later even that may not appear. Go to <span class="path">System Settings › Privacy &amp; Security</span>, scroll down, and click <b>Open Anyway</b> next to the message about uPod.</li>
+    </ol>
+    <div class="notice warn">
+      <span><b>Why:</b> getting rid of that dialog means notarising the app with Apple, which requires a paid Apple Developer account. Same trade as Windows.</span>
+    </div>
+  </section>
+
+  <!-- ===================== LINUX ===================== -->
+  <section class="card" id="linux" data-panel hidden>
+    <h2>Linux</h2>
+    <p>Linux is the one that doesn't fight you. Packaged builds still aren't made yet — <a href="#source">source</a> is the route today.</p>
+    <ol class="steps">
+      <li>Download the <span class="path">.AppImage</span>.</li>
+      <li>Make it executable: <code>chmod +x uPod-*.AppImage</code> — or in a file manager, Properties › Permissions › "Allow executing file as program".</li>
+      <li>Run it. No warnings, no dialogs.</li>
+      <li>For a launcher entry and icon, there's a script in the repo: <code>upod-desktop/scripts/install-desktop-integration.sh</code>.</li>
+    </ol>
+    <p class="small muted">A <span class="path">.deb</span> would install with <code>sudo apt install ./uPod-*.deb</code> when one is built.</p>
+  </section>
+
+  <!-- ===================== iOS ===================== -->
+  <section class="card" id="ios" data-panel hidden>
+    <h2>iPhone and iPad</h2>
+    <div class="notice bad">
+      <span><b>uPod can't run on iOS, and we can't make it.</b> This isn't a "not yet" — it's four separate walls, any one of which would be enough on its own.</span>
+    </div>
+    <p class="tight"><b>1. There's no way to hand you a file.</b> iOS has no equivalent of installing an APK. An app from outside the App Store needs a paid Apple Developer account, has to be re-signed every seven days, and still can't simply be downloaded from a page like this one.</p>
+    <p class="tight"><b>2. There's no iOS build to hand you.</b> uPod is a Capacitor app with only the Android platform added. An iOS target would mean a Mac, Xcode, and an Apple Developer account before a single line was written.</p>
+    <p class="tight"><b>3. The part that matters most isn't allowed.</b> uPod downloads music by running a real copy of yt-dlp — a bundled Python interpreter executing downloaded code. App Store rules prohibit exactly that, so even a finished iOS build would not be published.</p>
+    <p class="tight"><b>4. The files wouldn't go anywhere useful.</b> uPod reads a music folder you control. iOS has no shared music folder for an app to read.</p>
+    <hr class="sep">
+    <h3>What you can still do</h3>
+    <p class="tight">uPod Desktop runs on a Mac. <a href="/account.html">An account</a> keeps your playlists, lyrics and a compressed copy of your library, so an iPhone in your pocket doesn't cost you your library — only the player.</p>
+  </section>
+
+  <!-- ===================== SOURCE ===================== -->
+  <section class="card" id="source">
+    <h2>Running from source</h2>
+    <p>
+      This is the honest current answer for all three desktop platforms: uPod Desktop is an Electron app and
+      nothing in the project packages it into an installer yet. Running it from source is a handful of
+      commands and works identically.
+    </p>
+    <pre><code>git clone &lt;the uPod repository&gt;
+cd upod/upod-desktop
+npm install
+npm run setup     # fetches yt-dlp for your platform
+npm start</code></pre>
+    <p class="tight">You'll need Node.js 20 or newer. <code>npm run setup</code> is the step people skip — without it there's no yt-dlp and downloads fail with a clear message saying so.</p>
+    <p class="tight">On Linux, <code>scripts/install-desktop-integration.sh</code> adds a launcher entry afterwards.</p>
+    <div class="notice">
+      <span><b>Wanting an installer instead?</b> It needs <code>electron-builder</code> adding to <span class="path">upod-desktop/package.json</span> and a target per platform. The manifest this site reads already has slots for those builds — drop them into <span class="path">upod-web/releases/</span>, re-run <code>node upod-web/scripts/build-manifest.mjs</code>, and the download buttons light up on their own.</span>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site">uPod · installed by hand, owned outright.</footer>
+
+<script type="module" src="/js/install.js"></script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "generatedAt": "2026-12-15T19:24:13.547Z",
+  "requirements": {
+    "androidMinVersion": 7,
+    "androidMinSdk": 24,
+    "androidAbi": "arm64-v8a"
+  },
+  "builds": {
+    "android": {
+      "label": "Android",
+      "available": true,
+      "file": "/releases/upod-1.0-debug-arm64-v8a-android.apk",
+      "filename": "upod-1.0-debug-arm64-v8a-android.apk",
+      "size": 59971259,
+      "sizeLabel": "57.2 MB",
+      "sha256": "f651013249623e37af9ca49e133369b27af465e9cbb6a107be5cc32e741428ec",
+      "howToBuild": "cd android && ./gradlew assembleRelease"
+    },
+    "windows": {
+      "label": "Windows",
+      "available": false,
+      "file": null,
+      "note": "There's no packaged Windows build yet — upod-desktop runs from source (Electron) and has no installer packager configured. Running it from source works today; an .exe needs electron-builder adding first.",
+      "howToBuild": "cd upod-desktop && npm install && npm start"
+    },
+    "macos": {
+      "label": "macOS",
+      "available": false,
+      "file": null,
+      "note": "There's no packaged macOS build yet — upod-desktop runs from source (Electron) and has no installer packager configured. An unsigned .dmg would also need a Gatekeeper bypass on every Mac that opened it, so running from source is currently the better route anyway.",
+      "howToBuild": "cd upod-desktop && npm install && npm start"
+    },
+    "linux": {
+      "label": "Linux",
+      "available": false,
+      "file": null,
+      "note": "There's no packaged Linux build yet — upod-desktop runs from source (Electron) and has no installer packager configured. There is a desktop-integration script in upod-desktop/scripts/install-desktop-integration.sh that adds a launcher entry once it's running.",
+      "howToBuild": "cd upod-desktop && npm install && npm start"
+    }
+  }
+}
