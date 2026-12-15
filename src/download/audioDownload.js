@@ -141,11 +141,7 @@ export function newDownloadId() {
   return `dl-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
-// Runs a YouTube search without downloading, returning the parsed
-// candidates. Used to find the YouTube upload of a track that was shared
-// as a Spotify link — see spotify.js for why that indirection exists.
-export async function searchYouTube(query, limit = 5) {
-  const res = await AudioDownload.search({ query, limit });
+function parseJsonLines(res) {
   return (res?.results || [])
     .map((line) => {
       try {
@@ -155,6 +151,27 @@ export async function searchYouTube(query, limit = 5) {
       }
     })
     .filter(Boolean);
+}
+
+// Runs a YouTube search without downloading, returning the parsed
+// candidates. Used to find the YouTube upload of a track that was shared
+// as a Spotify link — see spotify.js for why that indirection exists —
+// and as Agent mode's general-purpose search.
+//
+// Relevance-ordered, and only that: yt-dlp's `ytsearchdate:` prefix no
+// longer exists. Agent mode gets recency a different way; see
+// agent/discovery.js.
+export async function searchYouTube(query, limit = 5) {
+  return parseJsonLines(await AudioDownload.search({ query, limit }));
+}
+
+// Full metadata for URLs already in hand, or a flat listing of a
+// channel's playlists tab. See inspect() in AudioDownloadPlugin.java for
+// why this is a separate call from search() rather than an option on it.
+export async function inspectYouTube(urls, { flat = false, max = 0 } = {}) {
+  const targets = (Array.isArray(urls) ? urls : [urls]).filter(Boolean);
+  if (!targets.length) return [];
+  return parseJsonLines(await AudioDownload.inspect({ urls: targets, flat, max }));
 }
 
 // Starts a download and resolves once queued — not once finished.

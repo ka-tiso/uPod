@@ -11,6 +11,7 @@ import { PlayGlyph } from "../components/TransportGlyphs";
 import { getMusicFolderPath, setMusicFolderPath, MUSIC_FOLDER_ROOT } from "../audio/nativeFolder";
 import { BACKGROUND_PLAYBACK_GUIDANCE } from "../utils/backgroundPlaybackWatchdog";
 import { WHEEL_SENSITIVITIES } from "../classic/ClickWheel";
+import { getWebBase, setWebBase, testWebBase } from "../agent/suggestions";
 import { HAPTIC_STRENGTHS } from "../classic/haptics";
 
 // Deliberately <span>s wearing the transport classes rather than real
@@ -42,6 +43,12 @@ export default function Settings({ onOpenReviewTracks }) {
   const inputRef = useRef(null);
   const [fontPickerOpen, setFontPickerOpen] = useState(false);
   const isNative = Capacitor.isNativePlatform();
+  // The optional uPod Web server behind Agent mode's trending chips.
+  const [webBaseInput, setWebBaseInput] = useState("");
+  const [webBaseResult, setWebBaseResult] = useState(null);
+  const [webBaseBusy, setWebBaseBusy] = useState(false);
+  const [webBaseSaved, setWebBaseSaved] = useState(false);
+
   const [folderPathInput, setFolderPathInput] = useState("");
   const [folderPathSaved, setFolderPathSaved] = useState(false);
 
@@ -52,6 +59,34 @@ export default function Settings({ onOpenReviewTracks }) {
     getMusicFolderPath().then(setFolderPathInput);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Not gated on isNative: the desktop build wants this too, and it is
+  // the one setting that is useful in a browser as well.
+  useEffect(() => {
+    getWebBase().then((base) => setWebBaseInput(base || ""));
+  }, []);
+
+  // Saves and immediately says whether the address actually answers.
+  // Testing on save rather than offering a separate "test" button is
+  // the difference between finding out now and finding out next time
+  // the Agent quietly shows its built-in chips instead.
+  async function saveWebBase() {
+    setWebBaseBusy(true);
+    setWebBaseResult(null);
+    try {
+      const saved = await setWebBase(webBaseInput);
+      if (!saved) {
+        setWebBaseResult({ ok: false, message: "That doesn't look like an address." });
+        return;
+      }
+      setWebBaseInput(saved);
+      setWebBaseResult(await testWebBase(saved));
+      setWebBaseSaved(true);
+      setTimeout(() => setWebBaseSaved(false), 2500);
+    } finally {
+      setWebBaseBusy(false);
+    }
+  }
 
   function handleFiles(e) {
     if (e.target.files && e.target.files.length > 0) {
@@ -225,6 +260,68 @@ export default function Settings({ onOpenReviewTracks }) {
           </div>
         </div>
       )}
+
+      {/* Agent mode's chips follow a uPod Web server's trends worker, if
+          there is one. Entirely optional — with nothing here the Agent
+          uses its built-in examples and makes no network request at
+          all, which is why this row explains what it turns on rather
+          than just offering a box. */}
+      <div>
+        <div className="settings-group-title">Agent suggestions</div>
+        <div className="settings-row" style={{ flexDirection: "column", alignItems: "stretch", gap: 8 }}>
+          <div>
+            <div className="settings-row-label">uPod Web server</div>
+            <div className="settings-row-sub">
+              Optional. Point this at a uPod Web server and the Agent will open with whoever its trends
+              worker found people talking about this week, with the number of videos behind each. Leave it
+              empty and the Agent uses its own examples and contacts nothing.
+            </div>
+          </div>
+          <input
+            value={webBaseInput}
+            onChange={(e) => setWebBaseInput(e.target.value)}
+            placeholder="upod.example.com — or 192.168.1.10:8787"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            inputMode="url"
+            style={{
+              padding: "8px 10px",
+              borderRadius: 8,
+              border: "1px solid var(--border)",
+              background: "var(--panel)",
+              color: "var(--text)",
+            }}
+          />
+          {webBaseResult && (
+            <div
+              className="settings-row-sub"
+              style={{ color: webBaseResult.ok ? "var(--accent-text, inherit)" : "#e5484d" }}
+            >
+              {webBaseResult.message}
+            </div>
+          )}
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <button className="ghost-btn" onClick={saveWebBase} disabled={webBaseBusy}>
+              {webBaseBusy ? "Checking…" : webBaseSaved ? "Saved" : "Save & test"}
+            </button>
+            {webBaseInput && (
+              <button
+                className="ghost-btn"
+                onClick={async () => {
+                  setWebBaseInput("");
+                  await setWebBase("");
+                  setWebBaseResult({ ok: true, message: "Cleared — the Agent is back to its own examples." });
+                  setWebBaseSaved(false);
+                }}
+                disabled={webBaseBusy}
+              >
+                Clear
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
 
       <div>
         <div className="settings-group-title">Appearance</div>
