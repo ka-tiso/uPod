@@ -516,25 +516,53 @@ ipcMain.handle("dl:update", async () => {
   return {};
 });
 
-// Mirrors the Java search(): one cheap flat-playlist request, one JSON
-// object per line, parsed on the JS side.
-ipcMain.handle("dl:search", async (_e, { query, limit }) => {
-  const args = [
-    `ytsearch${limit || 5}:${query}`,
-    "--flat-playlist",
-    "--dump-json",
-    "--no-warnings",
-  ];
-  const out = await new Promise((resolve, reject) => {
+// One yt-dlp run, one JSON object per line, parsed on the JS side.
+// Shared by dl:search and dl:inspect because the only difference between
+// them is which arguments go in front.
+function dumpJson(args) {
+  return new Promise((resolve, reject) => {
     const p = spawn(ytDlpPath(), args);
     let buf = "";
     let err = "";
     p.stdout.on("data", (d) => (buf += d));
     p.stderr.on("data", (d) => (err += d));
     p.on("error", reject);
-    p.on("close", (code) => (code === 0 ? resolve(buf) : reject(new Error(err || `search exited ${code}`))));
+    p.on("close", (code) => {
+      // A multi-URL inspect exits non-zero if *any* of its targets
+      // failed, so partial output is still worth returning — one dead
+      // video shouldn't empty the whole matches window.
+      if (code === 0 || buf.trim()) resolve(buf);
+      else reject(new Error(err.trim() || `yt-dlp exited ${code}`));
+    });
   });
-  return { results: out.split("\n").filter((l) => l.trim()) };
+}
+
+const jsonLines = (out) => ({ results: out.split("\n").filter((l) => l.trim().startsWith("{")) });
+
+// Mirrors the Java search(): one cheap flat-playlist request.
+//
+// Note there is no newest-first option here. yt-dlp's `ytsearchdate:`
+// prefix was the obvious way to do it and no longer exists — the
+// youtube:search_date extractor has been dropped, and asking for it on
+// 2026.11.23 fails with `Unsupported url scheme: "ytsearchdate3"`.
+// Recency is handled a layer up instead, in agent/discovery.js, by
+// pointing inspect() at a channel's /videos tab or at a date-filtered
+// results URL. Both go through dl:inspect, so nothing is needed here.
+ipcMain.handle("dl:search", async (_e, { query, limit }) =>
+  jsonLines(await dumpJson([`ytsearch${limit || 5}:${query}`, "--flat-playlist", "--dump-json", "--no-warnings"]))
+);
+
+// Mirrors the Java inspect(): full metadata for URLs already in hand
+// (enrichment, so upload dates can be checked), or a flat listing of a
+// channel's playlists tab / a playlist's contents.
+ipcMain.handle("dl:inspect", async (_e, { urls, flat, max }) => {
+  const targets = (urls || []).filter(Boolean);
+  if (!targets.length) throw new Error("At least one URL is required.");
+  const args = [...targets, "--dump-json", "--no-warnings"];
+  if (flat) args.push("--flat-playlist");
+  else args.push("--no-playlist");
+  if (max > 0) args.push("--playlist-end", String(max));
+  return jsonLines(await dumpJson(args));
 });
 
 ipcMain.handle("dl:start", async (_e, { id, url, directory, format, recode, outputName }) => {

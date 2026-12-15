@@ -43,6 +43,7 @@ function makeAudioDownload() {
     prepare: () => native().download.prepare(),
     update: () => native().download.update(),
     search: (opts) => native().download.search(opts),
+    inspect: (opts) => native().download.inspect(opts),
     start: (opts) => {
       wire();
       return native().download.start(opts);

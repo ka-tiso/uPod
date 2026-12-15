@@ -40,6 +40,7 @@ contextBridge.exposeInMainWorld("upodNative", {
     cancel: (opts) => ipcRenderer.invoke("dl:cancel", opts),
     update: () => ipcRenderer.invoke("dl:update"),
     search: (opts) => ipcRenderer.invoke("dl:search", opts),
+    inspect: (opts) => ipcRenderer.invoke("dl:inspect", opts),
     notifyBatchComplete: (opts) => ipcRenderer.invoke("dl:notifyBatchComplete", opts),
     clearNotifications: (opts) => ipcRenderer.invoke("dl:clearNotifications", opts),
     getPendingReview: () => ipcRenderer.invoke("dl:getPendingReview"),
