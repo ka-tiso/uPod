@@ -45,7 +45,11 @@ const dataDir = await mkdtemp(join(tmpdir(), "upod-web-test-"));
 const PORT = 8800 + Math.floor(Math.random() * 400);
 const BASE = `http://127.0.0.1:${PORT}`;
 
-const child = spawn(process.execPath, [SERVER, "--port", String(PORT), "--data", dataDir], {
+// --no-auto-trends matters here: registering an account normally kicks
+// off a trends run, and these tests register several. Without it the
+// suite would spawn yt-dlp and depend on YouTube being reachable, which
+// is the opposite of what an API test should do.
+const child = spawn(process.execPath, [SERVER, "--port", String(PORT), "--data", dataDir, "--no-auto-trends"], {
   stdio: ["ignore", "pipe", "pipe"],
 });
 let serverLog = "";

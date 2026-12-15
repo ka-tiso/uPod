@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Who people are talking about — uPod</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+
+<header class="site">
+  <div class="mark">u</div>
+  <div class="brand">uPod<small>it's all about you!</small></div>
+  <nav>
+    <a href="/">Download</a>
+    <a href="/install.html">Installing</a>
+    <a href="/trends.html" aria-current="page">Trending</a>
+    <a href="/account.html">Account</a>
+  </nav>
+</header>
+
+<main class="wrap">
+
+  <section class="hero" style="text-align:left">
+    <h1 style="font-size:clamp(26px,5vw,36px)">Who people are talking about</h1>
+    <p class="lede" style="margin:0">
+      Not a chart. This counts how often an artist's name turns up on YouTube in videos that
+      <b>aren't music</b> — interviews, reactions, breakdowns, podcasts, news. Anyone releasing records has
+      music videos; that only says how much they've put out. Being discussed is a different thing, and
+      it's the thing worth knowing when you're deciding what to listen to next.
+    </p>
+  </section>
+
+  <div id="state"></div>
+
+  <section class="card" id="list-card" hidden>
+    <h2 id="list-head">This week</h2>
+    <p id="list-sub">Ranked by how much of the conversation each one is, not by sales.</p>
+    <div class="rows" id="rows"></div>
+  </section>
+
+  <section class="card">
+    <h2>How the counting works</h2>
+    <p class="tight"><b>Two searches per artist.</b> YouTube's own "this week" filter narrows it down, then one
+      batch lookup fetches the real category of the top results.</p>
+    <p class="tight"><b>Categories decide, not titles.</b> An interview comes back as <code>Entertainment</code> or
+      <code>People &amp; Blogs</code>; a release comes back as <code>Music</code>. Titles get edited for clicks,
+      categories mostly don't — so the category leads and the title only breaks ties. An "Album Review" filed
+      under Music is still someone talking.</p>
+    <p class="tight"><b>Their own uploads never count.</b> An artist's channel and their auto-generated
+      "– Topic" channel are music by definition.</p>
+    <p class="tight"><b>Results that don't name the artist are dropped</b> before anything is spent on them —
+      otherwise every artist with a short, common name would look enormous.</p>
+    <p class="tight"><b>Weeks are counted separately.</b> A streak is consecutive weeks with at least one
+      mention, and a gap ends it — loud in October and quiet since isn't trending now, however big October
+      was.</p>
+    <div class="notice">
+      <span><b>Honest about the sample:</b> each row shows how many of its videos were checked properly against
+        the rest, which were judged on their title alone. A small sample means a rougher number, and you can
+        see which is which rather than having to take the total on trust.</span>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site">uPod · installed by hand, owned outright.</footer>
+
+<script type="module" src="/js/trends.js"></script>
+</body>
+</html>

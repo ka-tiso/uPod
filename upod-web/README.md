@@ -185,6 +185,18 @@ reactions, breakdowns, news segments and podcast clips say how much they
 are being *talked about* — and someone with forty of those this week is
 in the conversation whether or not they put anything out.
 
+**It starts itself when the first account is created.** That is the
+intended path: sign up, and by the time you next open the Agent it has
+something to suggest. Signing up is a clearer signal that someone wants
+the thing the account is for than a command-line switch set weeks ago —
+so this happens with or without `--trends`, and `--no-auto-trends` (or
+`UPOD_AUTO_TRENDS=0`) turns it off for anyone driving the worker from
+cron. The test suite passes that flag, so running the tests never
+spawns yt-dlp.
+
+Runs are idempotent per ISO week: a hundred sign-ups in an afternoon
+produce one run.
+
 ```
 node upod-web/server/trends/worker.mjs --once              # one run
 node upod-web/server/trends/worker.mjs --once --billboard  # with the chart source
@@ -268,6 +280,10 @@ for them before anyone has signed in, and most people installing uPod
 never make an account at all. Everything served is derived from public
 YouTube metadata, and the one source touching private data is gated as
 above.
+
+`/trends.html` shows all of it with the counts, the streaks and — the
+part that keeps it honest — how many of each artist's videos were
+checked properly against how many were judged on their title alone.
 
 The scheduler checks hourly whether a row exists for the current ISO
 week rather than firing a weekly timer — a weekly timer assumes the

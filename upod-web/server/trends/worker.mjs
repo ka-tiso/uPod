@@ -46,9 +46,13 @@ export const DEFAULT_CONFIG = {
 };
 
 export function loadConfig(overrides = {}) {
+  // undefined entries are dropped rather than spread over the defaults:
+  // a caller passing `maxArtists: Number(flag) || undefined` for "not
+  // set" would otherwise blank the default instead of keeping it.
+  const defined = Object.fromEntries(Object.entries(overrides).filter(([, v]) => v !== undefined));
   return {
     ...DEFAULT_CONFIG,
-    ...overrides,
+    ...defined,
     sources: { ...DEFAULT_CONFIG.sources, ...(overrides.sources || {}) },
   };
 }

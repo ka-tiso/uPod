@@ -74,7 +74,18 @@ initTrends(db);
 // otherwise the CLI (server/trends/worker.mjs --once) or cron can drive
 // it and this process just reads what it wrote.
 const TRENDS_ENABLED = process.argv.includes("--trends") || process.env.UPOD_TRENDS === "1";
+// Creating an account starts a run, so that signing up is all it takes
+// for the Agent to have something to suggest. Two cases want that off:
+// the test suite, which registers accounts constantly and must not
+// spawn yt-dlp or touch the network, and an operator who would rather
+// drive the worker from cron.
+const TRENDS_ON_REGISTER =
+  !process.argv.includes("--no-auto-trends") && process.env.UPOD_AUTO_TRENDS !== "0";
 const TRENDS_CONFIG = loadConfig({
+  // How many artists a run counts. Each costs two yt-dlp calls, so this
+  // is the dial between a thorough weekly picture and an hour of CPU.
+  maxArtists: Number(option("trends-limit", 0)) || undefined,
+  concurrency: Number(option("trends-concurrency", 0)) || undefined,
   sources: {
     billboard: process.argv.includes("--billboard") || process.env.UPOD_BILLBOARD === "1",
   },
@@ -242,6 +253,18 @@ async function handleApi(req, res, url) {
 
     const token = newToken();
     q.insertSession.run(hashToken(token), id, now(), now() + SESSION_DAYS * 86400_000, body.device || null);
+
+    // First account on a fresh server means there is nobody to have
+    // run the worker yet, so the Agent would open with nothing to
+    // suggest. Kicked off here so that making an account is all it
+    // takes — deliberately not awaited, because a run is minutes and
+    // the person is waiting on a sign-up, not on a chart.
+    //
+    // This fires regardless of the --trends flag. Signing up is an
+    // explicit request for the thing the account is for, which is a
+    // better signal than a command-line switch the operator set weeks
+    // ago.
+    if (TRENDS_ON_REGISTER) maybeRunTrends("new account").catch(() => {});
 
     return send(
       res,
@@ -415,6 +438,8 @@ async function handleApi(req, res, url) {
     // Answered immediately — a full run is minutes, far longer than any
     // sensible request timeout.
     send(res, 202, { started: true, week: isoWeek() });
+    // runOnce directly rather than maybeRunTrends: asking by hand means
+    // "do it now", including when this week already has figures.
     runOnce(db, TRENDS_CONFIG, { log: (line) => console.log(`[trends] ${line}`) })
       .then((r) => console.log(`[trends] manual run done — ${r.counted} artists`))
       .catch((err) => console.error("[trends] manual run failed:", err))
@@ -552,6 +577,31 @@ async function handleApi(req, res, url) {
 }
 
 let trendsRunning = false;
+
+// Runs the trends worker if this week hasn't been done yet.
+//
+// Shared by the weekly scheduler and by registration. Idempotent by
+// design: it asks the database whether a row exists for the current ISO
+// week rather than tracking whether it has fired, so a hundred sign-ups
+// in an afternoon produce one run, and a process restart mid-week
+// doesn't produce a second.
+async function maybeRunTrends(why) {
+  if (trendsRunning) return false;
+  const week = isoWeek();
+  if (db.prepare("SELECT 1 FROM trend_observations WHERE week = ? LIMIT 1").get(week)) return false;
+  trendsRunning = true;
+  console.log(`[trends] starting run for ${week} (${why})`);
+  try {
+    const result = await runOnce(db, TRENDS_CONFIG, { log: (line) => console.log(`[trends] ${line}`) });
+    console.log(`[trends] ${week} done — ${result.counted} artists`);
+    return true;
+  } catch (err) {
+    console.error("[trends] run failed:", err);
+    return false;
+  } finally {
+    trendsRunning = false;
+  }
+}
 
 // Open CORS on the two public trends GETs, and deliberately nowhere
 // else — never on anything under /api/sync, /api/me or the auth
@@ -700,26 +750,10 @@ setInterval(() => q.pruneSessions.run(now()), 3600_000).unref();
 // week yet?" is the same question, survives any amount of downtime, and
 // catches up on its own the first hour after coming back.
 if (TRENDS_ENABLED) {
-  const maybeRun = async () => {
-    if (trendsRunning) return;
-    const week = isoWeek();
-    const done = db.prepare("SELECT 1 FROM trend_observations WHERE week = ? LIMIT 1").get(week);
-    if (done) return;
-    trendsRunning = true;
-    console.log(`[trends] starting run for ${week}`);
-    try {
-      const result = await runOnce(db, TRENDS_CONFIG, { log: (line) => console.log(`[trends] ${line}`) });
-      console.log(`[trends] ${week} done — ${result.counted} artists`);
-    } catch (err) {
-      console.error("[trends] run failed:", err);
-    } finally {
-      trendsRunning = false;
-    }
-  };
   // A minute's grace after boot, so a restart doesn't put a yt-dlp
   // storm in front of the first visitor.
-  setTimeout(maybeRun, 60_000).unref();
-  setInterval(maybeRun, 3600_000).unref();
+  setTimeout(() => maybeRunTrends("weekly schedule"), 60_000).unref();
+  setInterval(() => maybeRunTrends("weekly schedule"), 3600_000).unref();
 }
 
 // Only listen when run directly, so the test file can import this module
@@ -734,7 +768,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       `  trends    ${
         TRENDS_ENABLED
           ? `on (weekly${TRENDS_CONFIG.sources.billboard ? ", billboard enabled" : ""})`
-          : "off — run server/trends/worker.mjs --once, or pass --trends"
+          : TRENDS_ON_REGISTER
+            ? "runs when an account is created; --trends adds a weekly schedule"
+            : "off (--no-auto-trends)"
       }`
     );
     readFile(join(RELEASES, "manifest.json"), "utf8")
