@@ -1,0 +1,4 @@
+{
+  "_comment": "Background artwork for the menu. Drop images into /art and list them here; paths are from the site root. Order is the order they play in. An empty list is fine - the menu falls back to a generated backdrop.",
+  "art": []
+}
