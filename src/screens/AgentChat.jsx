@@ -17,7 +17,8 @@
 // one.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Capacitor } from "@capacitor/core";
-import { Send, Sparkles, Loader2, Bot, RotateCcw, TriangleAlert } from "lucide-react";
+import { Send, Sparkles, Check, Bot, RotateCcw, TriangleAlert } from "lucide-react";
+import { buildThread } from "../agent/thread";
 import { INITIAL, respond, onResults, onSearchFailed, onPicked, onNothingSuitable } from "../agent/conversation";
 import { greetingFor, clockLabel, OFFER } from "../agent/language";
 import { findTrack, findCollection, previewCollection, enrichResults } from "../agent/discovery";
@@ -29,6 +30,9 @@ import "../styles/agent.css";
 
 let nextId = 1;
 const mint = () => `m${nextId++}`;
+
+
+
 
 // Chips now come from agent/suggestions.js, which follows whoever the
 // uPod Web trends worker found people talking about this week and falls
@@ -95,7 +99,7 @@ export default function AgentChat({ onDownload }) {
 
   const append = useCallback((lines) => {
     if (!lines?.length) return;
-    setMessages((prev) => [...prev, ...lines.map((l) => ({ id: mint(), ...l }))]);
+    setMessages((prev) => [...prev, ...lines.map((l) => ({ id: mint(), at: Date.now(), ...l }))]);
   }, []);
 
   // Everything funnels through here: a typed message and a window's
@@ -257,17 +261,36 @@ export default function AgentChat({ onDownload }) {
 
       <div className="agent-scroll" ref={scrollerRef}>
         <div className="agent-thread">
-          {messages.map((m) => (
-            <div key={m.id} className={`agent-msg agent-msg-${m.from}`}>
-              <div className="agent-bubble">{m.text}</div>
-            </div>
-          ))}
+          {buildThread(messages).map((m) =>
+            m.divider ? (
+              <div className="agent-day" key={m.id}>
+                <span>{m.divider}</span>
+              </div>
+            ) : (
+              <div
+                key={m.id}
+                className={
+                  `agent-msg agent-msg-${m.from}` +
+                  (m.first ? " is-first" : "") +
+                  (m.last ? " is-last" : "")
+                }
+              >
+                <div className="agent-bubble">
+                  <span className="agent-text">{m.text}</span>
+                  <span className="agent-stamp">
+                    <time dateTime={new Date(m.at).toISOString()}>{m.clock}</time>
+                    {m.from === "user" && <Check size={13} className="agent-tick" aria-hidden="true" />}
+                  </span>
+                </div>
+              </div>
+            )
+          )}
 
           {working && (
-            <div className="agent-msg agent-msg-agent">
-              <div className="agent-bubble agent-bubble-working">
-                <Loader2 size={14} className="agent-spin" />
-                <span>Searching YouTube…</span>
+            <div className="agent-msg agent-msg-agent is-first is-last">
+              <div className="agent-bubble agent-bubble-working" aria-label="Searching YouTube">
+                <span className="agent-typing" aria-hidden="true"><i /><i /><i /></span>
+                <span className="agent-typing-text">Searching YouTube…</span>
               </div>
             </div>
           )}
@@ -351,8 +374,8 @@ export default function AgentChat({ onDownload }) {
 function openingLines() {
   const now = new Date();
   return [
-    { id: mint(), from: "agent", text: `${greetingFor(now)} — it's ${clockLabel(now)}.` },
-    { id: mint(), from: "agent", text: OFFER, window: "confirm" },
+    { id: mint(), at: Date.now(), from: "agent", text: `${greetingFor(now)} — it's ${clockLabel(now)}.` },
+    { id: mint(), at: Date.now(), from: "agent", text: OFFER, window: "confirm" },
   ];
 }
 
