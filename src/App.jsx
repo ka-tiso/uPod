@@ -22,9 +22,7 @@ import { isSpotifyUrl, resolveSpotifyTrack, pickBestMatch } from "./download/spo
 import { describeSource } from "./download/qualityPresets";
 import { BACKGROUND_PLAYBACK_GUIDANCE } from "./utils/backgroundPlaybackWatchdog";
 import ErrorBoundary from "./components/ErrorBoundary";
-import { useAutoSync } from "./sync/useAutoSync";
 import { migrateLegacyWebBase } from "./agent/suggestions";
-import Account from "./screens/Account";
 import ClassicMode from "./classic/ClassicMode";
 import Sidebar from "./components/Sidebar";
 import TopBar from "./components/TopBar";
@@ -68,7 +66,6 @@ const SCREEN_BACK_TARGETS = {
   settings: "library",
   reviewtracks: "settings",
   agent: "library",
-  account: "settings",
 };
 
 // Ceiling on how long the splash may stay up waiting for hydration. It is
@@ -133,11 +130,8 @@ function Shell() {
   // only on a fresh install/reinstall where "All files access" hasn't
   // been granted yet — see WelcomeOnboarding.jsx for why this can't just
   // be a "have I shown this before" flag.
-  // Keeps the account in step with this device on Wi-Fi (src/sync).
-  const syncDevice = useAutoSync();
   // One-time: an address typed into the old "Agent suggestions" box
-  // becomes the account-server override, so an install pointed at a
-  // self-hosted server keeps talking to it after this update.
+  // becomes this install's override.
   useEffect(() => {
     migrateLegacyWebBase();
   }, []);
@@ -764,10 +758,7 @@ function Shell() {
                 }}
               />
             )}
-            {screen === "settings" && (
-              <Settings onOpenReviewTracks={() => setScreen("reviewtracks")} onOpenAccount={() => setScreen("account")} />
-            )}
-            {screen === "account" && <Account device={syncDevice} onBack={() => setScreen("settings")} />}
+            {screen === "settings" && <Settings onOpenReviewTracks={() => setScreen("reviewtracks")} />}
             {screen === "reviewtracks" && <ReviewTracks onBack={() => setScreen("settings")} />}
           </div>
           </NavProvider>
