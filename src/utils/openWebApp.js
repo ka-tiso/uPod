@@ -19,12 +19,12 @@
 //     window.open is the whole implementation.
 //   * A browser: a new tab.
 //
-// Nothing here knows the address. It comes from the setting in
-// Settings > Agent suggestions, because that is already the one place
-// the app is told where its web server lives, and having two fields for
-// one address is how they end up disagreeing.
+// The address is VITE_UPOD_WEB_URL, set at build time (see
+// src/config/servers.js). It used to be read from a box in Settings that
+// started empty, which meant this gesture did nothing at all on a fresh
+// install — the app had no idea where its own website was.
 
-import { getWebBase } from "../agent/suggestions";
+import { webUrl } from "../config/servers";
 
 // Where the double-tap lands. The front page rather than the account
 // page: it is the site's own front door, it carries the nav to
@@ -69,7 +69,7 @@ export function openExternalUrl(url) {
 // failure — the sidebar sends the user to Settings, which is the only
 // place the problem can actually be fixed.
 export async function openWebApp(path = LANDING_PATH) {
-  const base = await getWebBase();
+  const base = webUrl();
   if (!base) return { opened: false, reason: "unconfigured" };
   if (!canOpenExternally()) return { opened: false, reason: "no-opener" };
   const opened = openExternalUrl(`${base}${path}`);

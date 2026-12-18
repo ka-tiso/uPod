@@ -6,7 +6,7 @@
 // seeing how that's going.
 import React, { useState, useSyncExternalStore } from "react";
 import { ChevronLeft } from "lucide-react";
-import { syncStore, signIn, signOut, setServer, syncNow } from "../sync/syncStore";
+import { syncStore, signIn, signOut, syncNow } from "../sync/syncStore";
 
 const inputStyle = {
   padding: "10px 12px",
@@ -63,7 +63,6 @@ function lastLine(last) {
 
 export default function Account({ device, onBack }) {
   const { config, status } = useSyncExternalStore(syncStore.subscribe, syncStore.getSnapshot);
-  const [server, setServerInput] = useState(config.server || "");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [mode, setMode] = useState("signin");
@@ -77,7 +76,6 @@ export default function Account({ device, onBack }) {
     setBusy(true);
     setError(null);
     try {
-      setServer(server);
       await signIn(email.trim(), password, { create: mode === "register" });
       setPassword("");
     } catch (err) {
@@ -164,10 +162,11 @@ export default function Account({ device, onBack }) {
             Wi-Fi, and come back when you sign in on a new phone.
           </div>
           {status.error && <div className="settings-row-sub" style={{ color: "var(--accent)" }}>{status.error}</div>}
-
-          <label className="settings-row-label" htmlFor="acct-server">Server</label>
-          <input id="acct-server" style={inputStyle} value={server} onChange={(e) => setServerInput(e.target.value)}
-            placeholder="https://your-upod-server" inputMode="url" autoCapitalize="off" autoCorrect="off" />
+          {!config.server && (
+            <div className="settings-row-sub" style={{ color: "var(--accent)" }}>
+              This build has no account server set. Settings &gt; Server &gt; Advanced.
+            </div>
+          )}
 
           <label className="settings-row-label" htmlFor="acct-email">Email</label>
           <input id="acct-email" style={inputStyle} type="email" autoComplete="email" value={email}
@@ -181,7 +180,7 @@ export default function Account({ device, onBack }) {
 
           {error && <div className="settings-row-sub" style={{ color: "var(--accent)" }}>{error}</div>}
 
-          <button className="ghost-btn" type="submit" disabled={busy || !server || !email || !password}>
+          <button className="ghost-btn" type="submit" disabled={busy || !config.server || !email || !password}>
             {busy ? "One moment…" : mode === "register" ? "Create account" : "Sign in"}
           </button>
           <button type="button" className="ghost-btn" style={{ border: "none" }}

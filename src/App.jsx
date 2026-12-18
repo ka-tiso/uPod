@@ -23,6 +23,7 @@ import { describeSource } from "./download/qualityPresets";
 import { BACKGROUND_PLAYBACK_GUIDANCE } from "./utils/backgroundPlaybackWatchdog";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { useAutoSync } from "./sync/useAutoSync";
+import { migrateLegacyWebBase } from "./agent/suggestions";
 import Account from "./screens/Account";
 import ClassicMode from "./classic/ClassicMode";
 import Sidebar from "./components/Sidebar";
@@ -134,6 +135,12 @@ function Shell() {
   // be a "have I shown this before" flag.
   // Keeps the account in step with this device on Wi-Fi (src/sync).
   const syncDevice = useAutoSync();
+  // One-time: an address typed into the old "Agent suggestions" box
+  // becomes the account-server override, so an install pointed at a
+  // self-hosted server keeps talking to it after this update.
+  useEffect(() => {
+    migrateLegacyWebBase();
+  }, []);
   const [needsOnboarding, setNeedsOnboarding] = useState(null);
   const [screen, setScreen] = useState("library");
   const [sidebarOpen, setSidebarOpen] = useState(false);

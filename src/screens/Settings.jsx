@@ -11,8 +11,12 @@ import { PlayGlyph } from "../components/TransportGlyphs";
 import { getMusicFolderPath, setMusicFolderPath, MUSIC_FOLDER_ROOT } from "../audio/nativeFolder";
 import { BACKGROUND_PLAYBACK_GUIDANCE } from "../utils/backgroundPlaybackWatchdog";
 import { WHEEL_SENSITIVITIES } from "../classic/ClickWheel";
-import { getWebBase, setWebBase, testWebBase } from "../agent/suggestions";
-import { syncStore } from "../sync/syncStore";
+import { testWebBase } from "../agent/suggestions";
+import { syncStore, setServer } from "../sync/syncStore";
+import {
+  webUrl, apiUrl, webOverride, apiOverride, setWebOverride,
+  WEB_URL_DEFAULT, API_URL_DEFAULT,
+} from "../config/servers";
 import { HAPTIC_STRENGTHS } from "../classic/haptics";
 
 // Deliberately <span>s wearing the transport classes rather than real
@@ -36,6 +40,14 @@ function PackPreview({ pack }) {
   );
 }
 
+const SERVER_INPUT_STYLE = {
+  padding: "8px 10px",
+  borderRadius: 8,
+  border: "1px solid var(--border)",
+  background: "var(--panel)",
+  color: "var(--text)",
+};
+
 export default function Settings({ onOpenReviewTracks, onOpenAccount }) {
   const { config: syncConfig, status: syncStatus } = useSyncExternalStore(syncStore.subscribe, syncStore.getSnapshot);
   const { theme, buttonPack, fontFamily, selectedFolderName, albums, library, libraryError, loadingLibrary, libraryProgress, checkingForNewMusic, newMusicFound, lyricsSweep, classicMode, classicWheelSensitivity, classicHapticStrength } =
@@ -45,8 +57,12 @@ export default function Settings({ onOpenReviewTracks, onOpenAccount }) {
   const inputRef = useRef(null);
   const [fontPickerOpen, setFontPickerOpen] = useState(false);
   const isNative = Capacitor.isNativePlatform();
-  // The optional uPod Web server behind Agent mode's trending chips.
-  const [webBaseInput, setWebBaseInput] = useState("");
+  // The Server section. Both addresses ship with the build (see
+  // src/config/servers.js); these are the overrides, behind Advanced,
+  // for a self-hosted server or a laptop on the LAN.
+  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [webBaseInput, setWebBaseInput] = useState(() => webOverride());
+  const [apiBaseInput, setApiBaseInput] = useState(() => apiOverride());
   const [webBaseResult, setWebBaseResult] = useState(null);
   const [webBaseBusy, setWebBaseBusy] = useState(false);
   const [webBaseSaved, setWebBaseSaved] = useState(false);
@@ -62,27 +78,22 @@ export default function Settings({ onOpenReviewTracks, onOpenAccount }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Not gated on isNative: the desktop build wants this too, and it is
-  // the one setting that is useful in a browser as well.
-  useEffect(() => {
-    getWebBase().then((base) => setWebBaseInput(base || ""));
-  }, []);
-
   // Saves and immediately says whether the address actually answers.
   // Testing on save rather than offering a separate "test" button is
   // the difference between finding out now and finding out next time
   // the Agent quietly shows its built-in chips instead.
-  async function saveWebBase() {
+  async function saveServers() {
     setWebBaseBusy(true);
     setWebBaseResult(null);
     try {
-      const saved = await setWebBase(webBaseInput);
-      if (!saved) {
-        setWebBaseResult({ ok: false, message: "That doesn't look like an address." });
-        return;
-      }
-      setWebBaseInput(saved);
-      setWebBaseResult(await testWebBase(saved));
+      setWebBaseInput(setWebOverride(webBaseInput));
+      // Goes through syncStore rather than the config module directly:
+      // pointing at another server signs this device out, because a
+      // different server is a different account.
+      setServer(apiBaseInput);
+      const saved = apiOverride() || API_URL_DEFAULT;
+      setApiBaseInput(apiOverride());
+      setWebBaseResult(saved ? await testWebBase(saved) : { ok: false, message: "No account server to test." });
       setWebBaseSaved(true);
       setTimeout(() => setWebBaseSaved(false), 2500);
     } finally {
@@ -279,65 +290,91 @@ export default function Settings({ onOpenReviewTracks, onOpenAccount }) {
         </div>
       )}
 
-      {/* Agent mode's chips follow a uPod Web server's trends worker, if
-          there is one. Entirely optional — with nothing here the Agent
-          uses its built-in examples and makes no network request at
-          all, which is why this row explains what it turns on rather
-          than just offering a box. */}
+      {/* One Server section, because there is one pair of addresses and
+          two boxes for them is how they end up disagreeing. Both ship
+          with the build (src/config/servers.js), so nothing here needs
+          filling in — what's left is an override for a self-hosted
+          server or a laptop on the LAN, which is why it's behind
+          Advanced rather than in anyone's way. */}
       <div>
-        <div className="settings-group-title">Agent suggestions</div>
+        <div className="settings-group-title">Server</div>
         <div className="settings-row" style={{ flexDirection: "column", alignItems: "stretch", gap: 8 }}>
           <div>
-            <div className="settings-row-label">uPod Web server</div>
+            <div className="settings-row-label">Where uPod connects</div>
             <div className="settings-row-sub">
-              Optional. Point this at a uPod Web server and the Agent will open with whoever its trends
-              worker found people talking about this week, with the number of videos behind each. Leave it
-              empty and the Agent uses its own examples and contacts nothing.
+              Website {webUrl() || "— not set"}. Account, sync and trending {apiUrl() || "— not set"}.
+              {webOverride() || apiOverride() ? " Overridden on this device." : ""}
             </div>
           </div>
-          <input
-            value={webBaseInput}
-            onChange={(e) => setWebBaseInput(e.target.value)}
-            placeholder="upod.example.com — or 192.168.1.10:8787"
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            inputMode="url"
-            style={{
-              padding: "8px 10px",
-              borderRadius: 8,
-              border: "1px solid var(--border)",
-              background: "var(--panel)",
-              color: "var(--text)",
-            }}
-          />
-          {webBaseResult && (
-            <div
-              className="settings-row-sub"
-              style={{ color: webBaseResult.ok ? "var(--accent-text, inherit)" : "#e5484d" }}
-            >
-              {webBaseResult.message}
-            </div>
+          <button
+            className="ghost-btn"
+            style={{ alignSelf: "flex-start" }}
+            onClick={() => setAdvancedOpen((open) => !open)}
+            aria-expanded={advancedOpen}
+          >
+            {advancedOpen ? "Hide advanced" : "Advanced"}
+          </button>
+
+          {advancedOpen && (
+            <>
+              <div className="settings-row-sub">
+                Leave either box empty to use the address this build shipped with. Changing the account
+                server signs this device out: a different server is a different account.
+              </div>
+              <label className="settings-row-label" htmlFor="srv-web">Website</label>
+              <input
+                id="srv-web"
+                value={webBaseInput}
+                onChange={(e) => setWebBaseInput(e.target.value)}
+                placeholder={WEB_URL_DEFAULT || "upod.example.com"}
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                inputMode="url"
+                style={SERVER_INPUT_STYLE}
+              />
+              <label className="settings-row-label" htmlFor="srv-api">Account &amp; sync server</label>
+              <input
+                id="srv-api"
+                value={apiBaseInput}
+                onChange={(e) => setApiBaseInput(e.target.value)}
+                placeholder={API_URL_DEFAULT || "192.168.1.10:8787"}
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                inputMode="url"
+                style={SERVER_INPUT_STYLE}
+              />
+              {webBaseResult && (
+                <div
+                  className="settings-row-sub"
+                  style={{ color: webBaseResult.ok ? "var(--accent-text, inherit)" : "#e5484d" }}
+                >
+                  {webBaseResult.message}
+                </div>
+              )}
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                <button className="ghost-btn" onClick={saveServers} disabled={webBaseBusy}>
+                  {webBaseBusy ? "Checking…" : webBaseSaved ? "Saved" : "Save & test"}
+                </button>
+                {(webBaseInput || apiBaseInput) && (
+                  <button
+                    className="ghost-btn"
+                    onClick={() => {
+                      setWebBaseInput(setWebOverride(""));
+                      setServer("");
+                      setApiBaseInput("");
+                      setWebBaseResult({ ok: true, message: "Back to the addresses this build shipped with." });
+                      setWebBaseSaved(false);
+                    }}
+                    disabled={webBaseBusy}
+                  >
+                    Reset
+                  </button>
+                )}
+              </div>
+            </>
           )}
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <button className="ghost-btn" onClick={saveWebBase} disabled={webBaseBusy}>
-              {webBaseBusy ? "Checking…" : webBaseSaved ? "Saved" : "Save & test"}
-            </button>
-            {webBaseInput && (
-              <button
-                className="ghost-btn"
-                onClick={async () => {
-                  setWebBaseInput("");
-                  await setWebBase("");
-                  setWebBaseResult({ ok: true, message: "Cleared — the Agent is back to its own examples." });
-                  setWebBaseSaved(false);
-                }}
-                disabled={webBaseBusy}
-              >
-                Clear
-              </button>
-            )}
-          </div>
         </div>
       </div>
 
