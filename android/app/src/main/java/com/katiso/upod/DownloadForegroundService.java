@@ -216,7 +216,7 @@ public class DownloadForegroundService extends Service {
             this, 0, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.stat_sys_download)
+            .setSmallIcon(R.drawable.ic_stat_upod)
             .setContentTitle(title)
             .setContentText(text)
             .setContentIntent(tap)

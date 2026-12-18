@@ -59,7 +59,10 @@ export default function MiniPlayer({ onOpen }) {
 
   return (
     <div
-      className="mini-player"
+      // "capsule" is the filled, cover-coloured treatment; it is on the
+      // bar at all times, with the level bars only moving while
+      // something is actually playing.
+      className={`mini-player capsule${playing ? " is-playing" : ""}`}
       // A drag that dismissed the bar must not also count as a tap that
       // opens Now Playing.
       onClick={() => {
@@ -76,6 +79,17 @@ export default function MiniPlayer({ onOpen }) {
         style={track.cover ? { background: `url(${track.cover}) center/cover` } : { display: "flex", alignItems: "center", justifyContent: "center" }}
       >
         {!track.cover && <NoteMark size={18} style={{ color: "var(--accent-text)" }} />}
+      </div>
+      {/* Four bars, not a waveform: this is an indicator that sound is
+          coming out, not a visualisation of it. Nothing here reads the
+          audio — tying it to real levels would mean an analyser node
+          running behind every screen, for a 10px ornament. Hidden from
+          assistive tech, which has the play/pause label for this. */}
+      <div className="mini-levels" aria-hidden="true">
+        <span />
+        <span />
+        <span />
+        <span />
       </div>
       <div className="mini-meta">
         <div className="mini-title">{track.title}</div>

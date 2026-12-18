@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  uPod's note mark as a status bar icon.
+
+  The same pair of beamed eighth notes as src/components/NoteMark.jsx,
+  which is the app's logo and its cover-art placeholder: left notehead
+  lower with a shorter stem, right one higher, and the beam near the
+  bottom of the stems. Deliberately not a clef.
+
+  Status bar icons are a silhouette: white, alpha only, and the system
+  tints and sizes them. Hence a flat white fill and no detail that would
+  be lost at 24dp. The art is drawn in NoteMark's own 480x520 space and
+  scaled by the outer group, so the two stay recognisably one mark — it
+  sits in about 18dp of the 24dp canvas, leaving the padding Android
+  expects.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group
+        android:translateX="2.77"
+        android:translateY="2.0"
+        android:scaleX="0.03846"
+        android:scaleY="0.03846">
+
+        <!-- Left notehead — lower, larger -->
+        <group android:rotation="-18" android:pivotX="105" android:pivotY="90">
+            <path
+                android:fillColor="#FFFFFFFF"
+                android:pathData="M7,90 a98,60 0 1,0 196,0 a98,60 0 1,0 -196,0 Z" />
+        </group>
+
+        <!-- Right notehead — higher, slightly smaller -->
+        <group android:rotation="-18" android:pivotX="378" android:pivotY="64">
+            <path
+                android:fillColor="#FFFFFFFF"
+                android:pathData="M286,64 a92,58 0 1,0 184,0 a92,58 0 1,0 -184,0 Z" />
+        </group>
+
+        <!-- Left stem — shorter, starts lower -->
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M40,98 L80,82 L80,458 L40,472 Z" />
+
+        <!-- Right stem — taller, starts higher -->
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M306,70 L346,54 L346,432 L306,446 Z" />
+
+        <!-- The beam, near the bottom of both stems -->
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M40,472 L346,432 L346,396 L40,436 Z" />
+    </group>
+</vector>
