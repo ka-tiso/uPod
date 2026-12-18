@@ -162,15 +162,16 @@ out. `maxmem` has to be set explicitly — Node's 32 MB default is below
 what N=65536 needs and the call fails outright rather than quietly
 weakening itself.
 
-### Quota
+### Storage limit
 
-2 GB per account. A 128 kbps copy of a four-minute track is about 4 MB,
-so that is a few hundred albums.
+None by default — this holds a handful of people's music, and the disk
+(or the R2 bucket) is the real limit. `--quota-gb 5` (or
+`UPOD_QUOTA_GB=5`) sets one for accounts created from then on; the API
+reports `quotaBytes: null` when there's no limit.
 
-The uploads are *compressed* copies on purpose. This is a way to pick up
-where you left off, not a backup of master files — conflating the two
-would quietly turn 2 GB into a tenth of a real library. The account page
-says so where someone will actually read it.
+The uploads are *compressed* copies on purpose (MP3, see "How the app
+syncs"). This is a way to pick up where you left off, not a backup of
+master files.
 
 ---
 

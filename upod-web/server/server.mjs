@@ -13,8 +13,7 @@
 // and their playlists, lyrics and a compressed copy of their library
 // follow them between a phone and a laptop. The blobs are deliberately
 // *compressed* copies — this is a way to pick up where you left off, not
-// a backup of master files, and conflating the two would quietly turn a
-// 2 GB quota into a tenth of a music library.
+// a backup of master files.
 
 import { createServer } from "node:http";
 import { createReadStream, createWriteStream } from "node:fs";
@@ -24,7 +23,7 @@ import { dirname, extname, join, normalize, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { pipeline } from "node:stream/promises";
 
-import { openDatabase, makeQueries, blobPath, KINDS, DEFAULT_QUOTA } from "./db.mjs";
+import { openDatabase, makeQueries, blobPath, KINDS, DEFAULT_QUOTA, hasQuota } from "./db.mjs";
 import { initTrends, isoWeek } from "./trends/store.mjs";
 import { runOnce, trendsFor, suggestionsFor, loadConfig } from "./trends/worker.mjs";
 import {
@@ -49,6 +48,9 @@ function option(name, fallback) {
 }
 
 const PORT = Number(option("port", 8787));
+// Per-account storage limit for new accounts, in GB. Unset = unlimited.
+const QUOTA_GB = Number(option("quota-gb", process.env.UPOD_QUOTA_GB || 0)) || 0;
+const NEW_ACCOUNT_QUOTA = QUOTA_GB > 0 ? Math.round(QUOTA_GB * 1024 ** 3) : DEFAULT_QUOTA;
 const HOST = option("host", "127.0.0.1");
 const DATA = resolve(option("data", join(HERE, "data")));
 const PUBLIC = resolve(option("public", join(HERE, "..", "public")));
@@ -203,7 +205,8 @@ function publicUser(user) {
     id: user.id,
     email: user.email,
     createdAt: user.created_at,
-    quotaBytes: user.quota_bytes,
+    // null = no limit
+    quotaBytes: hasQuota(user) ? user.quota_bytes : null,
     usedBytes: Number(usage.bytes),
     itemCount: Number(usage.count),
   };
@@ -249,7 +252,7 @@ async function handleApi(req, res, url) {
     }
 
     const id = newUserId();
-    q.insertUser.run(id, email, await hashPassword(password.value), now(), DEFAULT_QUOTA);
+    q.insertUser.run(id, email, await hashPassword(password.value), now(), NEW_ACCOUNT_QUOTA);
 
     const token = newToken();
     q.insertSession.run(hashToken(token), id, now(), now() + SESSION_DAYS * 86400_000, body.device || null);
@@ -465,7 +468,7 @@ async function handleApi(req, res, url) {
     return ok(res, {
       items,
       usedBytes: Number(usage.bytes),
-      quotaBytes: auth.user.quota_bytes,
+      quotaBytes: hasQuota(auth.user) ? auth.user.quota_bytes : null,
     });
   }
 
@@ -506,7 +509,7 @@ async function handleApi(req, res, url) {
       const usage = Number(q.usage.get(auth.user.id).bytes);
       const existing = q.item.get(auth.user.id, kind, key);
       const freed = existing ? Number(existing.size) : 0;
-      if (declared && usage - freed + declared > auth.user.quota_bytes) {
+      if (hasQuota(auth.user) && declared && usage - freed + declared > auth.user.quota_bytes) {
         return fail(res, 413, "That would put you over your storage limit.", "quota_exceeded");
       }
 
@@ -527,7 +530,7 @@ async function handleApi(req, res, url) {
         }
         await new Promise((r, j) => out.end((e) => (e ? j(e) : r())));
 
-        if (usage - freed + size > auth.user.quota_bytes) {
+        if (hasQuota(auth.user) && usage - freed + size > auth.user.quota_bytes) {
           throw Object.assign(new Error("quota"), { quota: true });
         }
 

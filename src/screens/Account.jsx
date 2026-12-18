@@ -132,12 +132,14 @@ export default function Account({ device, onBack }) {
             </button>
           </div>
 
-          {status.last?.summary?.quotaBytes ? (
+          {status.last?.summary?.usedBytes != null ? (
             <div className="settings-row">
               <div>
                 <div className="settings-row-label">Storage</div>
                 <div className="settings-row-sub">
-                  {bytes(status.last.summary.usedBytes)} of {bytes(status.last.summary.quotaBytes)} used
+                  {status.last.summary.quotaBytes
+                    ? `${bytes(status.last.summary.usedBytes)} of ${bytes(status.last.summary.quotaBytes)} used`
+                    : `${bytes(status.last.summary.usedBytes)} stored · no limit`}
                 </div>
               </div>
             </div>

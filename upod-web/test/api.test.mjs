@@ -143,7 +143,7 @@ try {
   is("junk token is 401", (await call("/api/me", { token: "not-a-real-token" })).status, 401);
   const me = await call("/api/me", { token: alice });
   is("token works", me.status, 200);
-  is("quota reported", me.body.user.quotaBytes, 2 * 1024 * 1024 * 1024);
+  is("no storage limit by default", me.body.user.quotaBytes, null);
   is("starts empty", me.body.user.usedBytes, 0);
 
   console.log("\n== blobs ==");

@@ -49,7 +49,7 @@ function renderDashboard(data) {
   // isn't a surprise.
   $("usage-bar").style.background = pct > 90 ? "var(--bad)" : pct > 75 ? "var(--warn)" : "var(--accent)";
   $("usage-line").textContent =
-    `${api.humanBytes(user.usedBytes)} of ${api.humanBytes(user.quotaBytes)} used` +
+    (user.quotaBytes ? `${api.humanBytes(user.usedBytes)} of ${api.humanBytes(user.quotaBytes)} used` : `${api.humanBytes(user.usedBytes)} stored · no limit`) +
     (pct > 90 ? " — nearly full. New uploads will start being refused." : "");
 
   const kinds = $("usage-kinds");
