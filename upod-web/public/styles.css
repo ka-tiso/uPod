@@ -54,6 +54,11 @@ button{font:inherit}
 
 .crumb{font:700 15px/1.2 Oswald,sans-serif;color:var(--menu-ink);opacity:.85;min-height:18px;letter-spacing:.03em}
 ul.menu{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+/* A class selector setting display beats the UA stylesheet's
+   [hidden]{display:none}, so hiding the menu by setting .hidden had no
+   effect at all and the sheet opened underneath a still-visible menu.
+   Stated explicitly, it works. */
+.menu[hidden],.sheet[hidden]{display:none}
 .menu li{position:relative}
 .menu button{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;min-height:48px;padding:6px 18px 6px 16px;cursor:pointer;
   font:700 clamp(22px,2.2vw,30px)/1 Oswald,sans-serif;text-transform:uppercase;color:var(--menu-ink);text-shadow:2px 2px 0 var(--menu-shadow);transition:background .12s,padding .12s}

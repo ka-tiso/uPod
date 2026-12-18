@@ -123,7 +123,7 @@ function showMenu({ push = true } = {}) {
   if (push && location.hash) history.pushState(null, "", location.pathname);
 }
 
-function open(id, { push = true } = {}) {
+async function open(id, { push = true } = {}) {
   const e = entryFor(id);
   if (!e) return showMenu({ push });
   state.current = e.id;
@@ -142,11 +142,14 @@ function open(id, { push = true } = {}) {
   if (push && location.hash.slice(1) !== e.id) history.pushState(null, "", `#${e.id}`);
 
   const g = state.gates[e.id] || { locked: false };
+  // Awaited: the download and billboard views fetch before they finish
+  // painting, and without this the Back button landed in the middle of
+  // the page, with the rest of the content arriving underneath it.
   if (g.locked) views.locked(sheet, e, g, state.v);
-  else e.render(sheet, state.v);
+  else await e.render(sheet, state.v);
 
   const back = buttonsRow(sheet);
-  back.textContent = "‹ Back to the menu";
+  back.textContent = "\u2039 Back to the menu";
   back.addEventListener("click", () => showMenu());
 }
 
