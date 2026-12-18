@@ -1,6 +1,5 @@
 // src/store/PlayerContext.jsx
 // Central player state + real HTML5 Audio playback engine.
-import { rememberTrackDuration } from "../utils/trackDurations";
 import React, { createContext, useContext, useEffect, useReducer, useRef, useCallback, useMemo } from "react";
 import {
   parseLibrary, groupIntoAlbums, albumIdForTrack, coverObjectUrlFromBytes,
@@ -1305,7 +1304,6 @@ export function PlayerProvider({ children }) {
       // Something decoded, so whatever run of bad files preceded it is over.
       badFileRunRef.current = 0;
       dispatch({ type: "SET_DURATION", duration: audio.duration || 0 });
-      rememberTrackDuration(currentTrackRef.current?.id, audio.duration);
       if (pendingSeekRef.current != null) {
         audio.currentTime = pendingSeekRef.current;
         pendingSeekRef.current = null;
