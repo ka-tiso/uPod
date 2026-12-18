@@ -1,0 +1,48 @@
+# The weekly trends run for uPod's Cloudflare API (upod-web/worker).
+# Counts who's being talked about on YouTube and hands the results to the
+# Worker. See upod-web/scripts/trends-job.mjs.
+#
+# Needs, under Settings › Secrets and variables › Actions:
+#   secret   UPOD_ADMIN_TOKEN   the same value as the Worker's ADMIN_TOKEN
+#   variable UPOD_API_URL       e.g. https://upod-api.<you>.workers.dev
+#
+# Scheduled runs only fire from the repository's default branch.
+name: Trends
+
+on:
+  schedule:
+    # Mondays 05:23 UTC — after Billboard's chart week turns over.
+    - cron: "23 5 * * 1"
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "Artists to count (blank = default)"
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: trends
+  cancel-in-progress: false
+
+jobs:
+  count:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Fetch yt-dlp
+        run: |
+          curl -fsSL -o yt-dlp https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux
+          chmod +x yt-dlp
+          ./yt-dlp --version
+      - name: Count and hand in
+        env:
+          UPOD_API_URL: ${{ vars.UPOD_API_URL }}
+          UPOD_ADMIN_TOKEN: ${{ secrets.UPOD_ADMIN_TOKEN }}
+          UPOD_YTDLP: ${{ github.workspace }}/yt-dlp
+        run: node upod-web/scripts/trends-job.mjs ${{ inputs.limit && format('--limit {0}', inputs.limit) || '' }}

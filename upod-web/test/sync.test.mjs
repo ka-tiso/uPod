@@ -69,13 +69,18 @@ const idOf = (dev, path) => {
 const sync = (dev, api, options) => runSync({ api, device: dev, ledger: dev.ledger, options });
 
 // --- the server ---------------------------------------------------------------
+// The Node server by default. UPOD_TEST_BASE runs the same checks against
+// another one that's already up, e.g. the Cloudflare Worker under
+// `wrangler dev` (see upod-web/worker/README.md).
 const dataDir = await mkdtemp(join(tmpdir(), "upod-sync-test-"));
 const PORT = 9200 + Math.floor(Math.random() * 400);
-const BASE = `http://127.0.0.1:${PORT}`;
-const child = spawn(process.execPath, [SERVER, "--port", String(PORT), "--data", dataDir, "--no-auto-trends", "--no-trends"], { stdio: ["ignore", "pipe", "pipe"] });
+const BASE = process.env.UPOD_TEST_BASE || `http://127.0.0.1:${PORT}`;
+const child = process.env.UPOD_TEST_BASE
+  ? { kill() {} }
+  : spawn(process.execPath, [SERVER, "--port", String(PORT), "--data", dataDir, "--no-auto-trends", "--no-trends"], { stdio: ["ignore", "pipe", "pipe"] });
 let serverLog = "";
-child.stdout.on("data", (d) => (serverLog += d));
-child.stderr.on("data", (d) => (serverLog += d));
+child.stdout?.on("data", (d) => (serverLog += d));
+child.stderr?.on("data", (d) => (serverLog += d));
 for (let i = 0; i < 60; i++) {
   try { if ((await fetch(`${BASE}/api/me`)).status === 401) break; } catch { /* starting */ }
   await new Promise((r) => setTimeout(r, 100));
@@ -94,7 +99,7 @@ try {
   is("new on both sides: both kept", mergePlaylists([], [{ id: "x", name: "X", tracks: [] }], [{ id: "y", name: "Y", tracks: [] }]).map((p) => p.id), ["x", "y"]);
 
   // One account, two phones.
-  const reg = await (await fetch(`${BASE}/api/register`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: "sync@example.com", password: "a long enough password" }) })).json();
+  const reg = await (await fetch(`${BASE}/api/register`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: `sync-${Date.now()}@example.com`, password: "a long enough password" }) })).json();
   const api = createApi({ server: BASE, getToken: () => reg.token });
 
   const A = phone("A", {

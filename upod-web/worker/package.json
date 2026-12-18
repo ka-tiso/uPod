@@ -1,0 +1,14 @@
+{
+  "name": "upod-api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --local --port 8788",
+    "migrate:local": "wrangler d1 migrations apply upod --local",
+    "migrate": "wrangler d1 migrations apply upod --remote",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}
