@@ -12,6 +12,12 @@ const APP_SRC = path.resolve(here, "..", "src");
 export default defineConfig({
   root: here,
   base: "./",
+  // The addresses the app connects to live with the app source, in the
+  // repo root's .env.production, not in this folder: one pair of
+  // addresses for the phone and the desktop both. Without this Vite
+  // would look for them beside this config and the desktop build would
+  // ship with none — the bug this whole setting exists to stop.
+  envDir: path.resolve(here, ".."),
   plugins: [react()],
   resolve: {
     alias: {
