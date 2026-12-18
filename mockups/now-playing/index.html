@@ -43,7 +43,6 @@ svg.f{fill:currentColor;stroke:none}
 .sb .icons{display:flex;gap:1.1cqw;align-items:center}
 .sb svg{width:2.3cqw;height:2.3cqw}
 .ctl{position:absolute;top:0;bottom:0;left:52%;right:5%;display:flex;flex-direction:column;justify-content:center;gap:3.6cqw;z-index:2}
-.np .t{text-align:center}
 .np .t b{display:block;font:700 2.9cqw/1.2 Inter,sans-serif;color:#fff}
 .np .t span{font:500 2.5cqw/1.3 Inter,sans-serif;color:var(--c-light)}
 .row{display:flex;align-items:center;justify-content:space-between}
@@ -60,8 +59,36 @@ svg.f{fill:currentColor;stroke:none}
 .times .fmt{display:inline-flex;gap:.6cqw;align-items:center;font-weight:600}
 .tp{display:flex;align-items:center;justify-content:space-between;padding:0 .6cqw}
 .tp button{all:unset;cursor:pointer;color:var(--c-light);display:grid;place-items:center;width:6.6cqw;height:6.6cqw;font-size:3.2cqw}
-.tp .skip{font-size:4.6cqw}
-.tp .play{font-size:6.4cqw;color:#fff}
+
+
+/* app layout inside the landscape panel */
+.np .from{display:flex;flex-direction:column;align-items:center;gap:.2cqw}
+.np .from span{font:600 1.15cqw/1 Inter,sans-serif;text-transform:uppercase;letter-spacing:.09em;color:color-mix(in srgb,var(--c-light),transparent 30%)}
+.np .from b{font:700 1.5cqw/1.2 Inter,sans-serif;color:#fff}
+.np .meta{display:grid;gap:.5cqw}
+.np .artist{all:unset;cursor:pointer;font:700 1.35cqw/1 Inter,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--c-light)}
+.np .meta b{font:700 3.1cqw/1.1 Inter,sans-serif;color:#fff}
+.tp .outer{font-size:2.6cqw;opacity:.7}
+.tp .outer.on{opacity:1;color:#fff}
+.tp .skip{font-size:3.4cqw}
+.tp .play{width:9cqw;height:9cqw;font-size:4.2cqw;border-radius:50%;background:var(--c-light);color:var(--c-deep)}
+.foot{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+.qpos{font:500 1.35cqw/1 Inter,sans-serif;color:color-mix(in srgb,var(--c-light),transparent 30%);font-variant-numeric:tabular-nums;letter-spacing:.04em}
+.fan{display:flex;align-items:center;gap:1cqw;justify-content:center}
+.acts{display:inline-flex;flex-direction:column;align-items:center;gap:.6cqw;border-radius:3cqw;background:color-mix(in srgb,#fff,transparent 86%);box-shadow:inset 0 0 0 .18cqw color-mix(in srgb,var(--c-light),transparent 55%);
+  max-width:0;opacity:0;overflow:hidden;padding:0;transition:max-width .35s ease,opacity .25s,padding .35s}
+.fan.open .acts{max-width:80cqw;opacity:1;padding:1cqw 1.6cqw}
+.acts .six{display:flex;gap:.6cqw}
+.foot:has(.fan.open){grid-template-columns:1fr}.foot:has(.fan.open) .qpos{display:none}
+.ctl:has(.fan.open) .from{display:none}
+.acts button{all:unset;cursor:pointer;width:4.6cqw;height:4.6cqw;display:grid;place-items:center;font-size:2.5cqw;color:var(--c-light);border-radius:50%}
+.acts button.danger{color:#ffb4b4}
+.acts button:focus-visible{outline:.3cqw solid #fff}
+.acts .speed{display:inline-flex;gap:.4cqw;padding-top:.6cqw;border-top:.15cqw solid color-mix(in srgb,var(--c-light),transparent 60%)}
+.acts .speed button{width:auto;padding:0 .8cqw;border-radius:999px;font:600 1.4cqw/1 Inter,sans-serif;height:3.6cqw}
+.acts .speed button[aria-pressed=true]{background:var(--c-light);color:var(--c-deep)}
+.np .glass{height:6.2cqw;min-width:6.2cqw;font-size:2.6cqw}
+.ctl{gap:2.2cqw}
 
 /* ---------- phones (portrait) ---------- */
 .trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:24px;margin-top:22px}
@@ -161,32 +188,32 @@ code{overflow-wrap:anywhere}
 
   <section>
     <h2>Now playing, phone held sideways</h2>
-    <p>The cover fills the left half and fades into a panel of its own colour. The buttons are the ones Now Playing already has: lyrics, save, karaoke, more, queue, equaliser, repeat and shuffle. The audio format sits under the progress bar.</p>
+    <p>The cover bleeds into a panel of its own colour. Everything on the right is the app's Now Playing, in its usual order: where it's playing from, the artist, the title, the progress bar with the file format, then repeat, back, play, next and shuffle, the queue position, and the <b>…</b> button. Tap <b>…</b> to open the six actions and the speed strip.</p>
     <div class="land"><div class="np" id="np">
       <img class="cover" id="np-cover" alt="">
       <div class="tint"></div>
       <div class="sb"><span>9:41</span><span class="icons" id="sb-icons"></span></div>
       <div class="ctl">
-        <div class="t"><b id="np-title"></b><span id="np-artist"></span></div>
-        <div class="row">
-          <button class="glass" aria-label="Lyrics" data-ic="lyrics"></button>
-          <span class="glass pill">
-            <span role="button" tabindex="0" aria-label="Save to favourites" data-ic="bookmark" id="fav"></span>
-            <span role="button" tabindex="0" aria-label="Karaoke" data-ic="mic"></span>
-            <span role="button" tabindex="0" aria-label="More" data-ic="more"></span>
-          </span>
-          <button class="glass" aria-label="Queue" data-ic="queue"></button>
-        </div>
+        <div class="from"><span>Playing from</span><b id="np-album"></b></div>
+        <div class="meta"><button class="artist" id="np-artist" title="Search this artist on Google"></button><b id="np-title"></b></div>
         <div class="prog">
           <div class="bar" id="np-bar"><i id="np-fill"></i></div>
           <div class="times"><span id="np-pos">0:50</span><span class="fmt" id="np-fmt"></span><span id="np-dur"></span></div>
         </div>
         <div class="tp">
-          <button aria-label="Equaliser" data-ic="eq"></button>
-          <button class="skip" aria-label="Previous" data-ic="prev" id="prev"></button>
-          <button class="play" aria-label="Pause" data-ic="pause" id="play"></button>
-          <button class="skip" aria-label="Next" data-ic="next" id="next"></button>
-          <button aria-label="Repeat" data-ic="repeat"></button>
+          <button class="outer" aria-label="Repeat: off" data-ic="repeat" id="rep"></button>
+          <button class="skip" aria-label="Previous (hold to rewind)" data-ic="prev" id="prev"></button>
+          <button class="play" aria-label="Pause (hold to restart)" data-ic="pause" id="play"></button>
+          <button class="skip" aria-label="Next (hold to fast forward)" data-ic="next" id="next"></button>
+          <button class="outer" aria-label="Shuffle off" data-ic="shuffle" id="shuf"></button>
+        </div>
+        <div class="foot">
+          <span class="qpos" id="qpos"></span>
+          <div class="fan" id="fan">
+            <span class="acts" id="acts"></span>
+            <button class="glass" aria-label="More actions" aria-expanded="false" data-ic="more" id="more"></button>
+          </div>
+          <span class="qpos" aria-hidden="true"></span>
         </div>
       </div>
     </div></div>
@@ -258,7 +285,7 @@ code{overflow-wrap:anywhere}
   <section>
     <h2>What has to change in the app</h2>
     <div class="notes">
-      <div><b>Now playing</b><p>A sideways layout added to <code>NowPlaying.jsx</code> and its styles. The colour comes from <code>accentColor.js</code>, which already picks a colour from each cover.</p></div>
+      <div><b>Now playing</b><p>A sideways layout added to <code>NowPlaying.jsx</code> and its styles, reusing its existing buttons and icons. The colour comes from <code>accentColor.js</code>, which already picks a colour from each cover.</p></div>
       <div><b>Notification artwork</b><p>Turn the cover into a <code>data:</code> image before handing it to the media session in <code>PlayerContext.jsx</code>. That one fix brings back the cover and the colour.</p></div>
       <div><b>Status bar and download icons</b><p>Add a white uPod note icon to the Android project. Use it for the download notification (<code>DownloadForegroundService.java</code>) and, if the media plugin allows it, for playback too.</p></div>
       <div><b>Playing capsule</b><p>Restyle <code>MiniPlayer.jsx</code>: fill it with the cover's colour and add the level bars.</p></div>
@@ -270,26 +297,32 @@ code{overflow-wrap:anywhere}
 {
 const $ = id => document.getElementById(id);
 const TRACKS = [
-  { t: "Night bus home", a: "Lowfield", fmt: "FLAC · 24-bit", dur: 214 },
-  { t: "Copper sky", a: "Ada Renn", fmt: "MP3 · 320 kbps", dur: 187 },
-  { t: "Slow lane", a: "The Wending", fmt: "AAC · 256 kbps", dur: 241 },
-  { t: "Blacktop", a: "Kofi Ansah", fmt: "Opus · 160 kbps", dur: 176 },
-  { t: "Needle drop", a: "Mira Sol", fmt: "FLAC · 16-bit", dur: 263 },
+  { t: "Night bus home", a: "Lowfield", al: "Late shift", fmt: "FLAC · 24-bit", dur: 214 },
+  { t: "Copper sky", a: "Ada Renn", al: "Study hall", fmt: "MP3 · 320 kbps", dur: 187 },
+  { t: "Slow lane", a: "The Wending", al: "Westbound", fmt: "AAC · 256 kbps", dur: 241 },
+  { t: "Blacktop", a: "Kofi Ansah", al: "Court sessions", fmt: "Opus · 160 kbps", dur: 176 },
+  { t: "Needle drop", a: "Mira Sol", al: "Side B", fmt: "FLAC · 16-bit", dur: 263 },
 ].map((x, i) => ({ ...x, src: `covers/${i + 1}.webp` }));
 
 /* icons (drawn after lucide's shapes) */
+// The app's own icons: transport glyphs from src/components/TransportGlyphs.jsx,
+// action icons from lucide-react as Now Playing imports them.
 const P = {
-  lyrics: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/>',
-  bookmark: '<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>',
-  mic: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4M8 22h8"/>',
-  more: '<circle cx="5" cy="12" r="1.3" class="f"/><circle cx="12" cy="12" r="1.3" class="f"/><circle cx="19" cy="12" r="1.3" class="f"/>',
-  queue: '<path d="M21 15V6M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM12 12H3M16 6H3M12 18H3"/>',
-  eq: '<path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/>',
-  repeat: '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
-  prev: '<path class="f" d="M11 19 2 12l9-7zM22 19l-9-7 9-7z"/>',
-  next: '<path class="f" d="m13 19 9-7-9-7zM2 19l9-7-9-7z"/>',
-  play: '<path class="f" d="M6 3.5v17l14-8.5z"/>',
-  pause: '<path class="f" d="M6 4h4v16H6zM14 4h4v16h-4z"/>',
+  bookmark: '<path d="M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z"/>',
+  queue: '<path d="M16 5H3M11 12H3M11 19H3M21 16V5"/><circle cx="18" cy="16" r="3"/>',
+  eq: '<path d="M10 5H3M12 19H3M14 3v4M16 17v4M21 12h-9M21 19h-5M21 5h-7M8 10v4M8 12H3"/>',
+  mic: '<path d="m11 7.601-5.994 8.19a1 1 0 0 0 .1 1.298l.817.818a1 1 0 0 0 1.314.087L15.09 12"/><path d="M16.5 21.174C15.5 20.5 14.372 20 13 20c-2.058 0-3.928 2.356-6 2-2.072-.356-2.775-3.369-1.5-4.5"/><circle cx="16" cy="7" r="5"/>',
+  pencil: '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>',
+  trash: '<path d="M10 11v6M14 11v6M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+  more: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
+  close: '<path d="M18 6 6 18M6 6l12 12"/>',
+  prev: '<path class="f" d="M19 5.4 9.5 12 19 18.6Z"/><rect class="f" x="5" y="5.2" width="2.6" height="13.6" rx="1.1"/>',
+  next: '<path class="f" d="M5 5.4 14.5 12 5 18.6Z"/><rect class="f" x="16.4" y="5.2" width="2.6" height="13.6" rx="1.1"/>',
+  play: '<path class="f" d="M8.2 5.1 19 12 8.2 18.9Z"/>',
+  pause: '<rect class="f" x="6.6" y="5" width="3.9" height="14" rx="1.3"/><rect class="f" x="13.5" y="5" width="3.9" height="14" rx="1.3"/>',
+  repeat: '<g stroke-width="1.8"><path d="M6.6 7.6h8.6a3 3 0 0 1 3 3v1.6"/><path d="M17.4 16.4H8.8a3 3 0 0 1-3-3v-1.6"/><path d="M8.9 5.1 6.4 7.6l2.5 2.5"/><path d="M15.1 18.9l2.5-2.5-2.5-2.5"/></g>',
+  repeat1: '<g stroke-width="1.8"><path d="M6.6 7.6h8.6a3 3 0 0 1 3 3v1.6"/><path d="M17.4 16.4H8.8a3 3 0 0 1-3-3v-1.6"/><path d="M8.9 5.1 6.4 7.6l2.5 2.5"/><path d="M15.1 18.9l2.5-2.5-2.5-2.5"/><path d="M11 11.1l1.3-.9V14"/></g>',
+  shuffle: '<g stroke-width="1.8"><path d="M3 7h3.6c1.5 0 2.4.8 3.3 2"/><path d="M14.2 15.1c.9 1.1 1.8 1.9 3.2 1.9H21"/><path d="M3 17h3.6c3 0 3.9-3.3 6.1-6.3.9-1.2 1.9-1.7 3.3-1.7H21"/><path d="M18.4 4.6 21 7l-2.6 2.4"/><path d="M18.4 14.6 21 17l-2.6 2.4"/></g>',
   music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
   download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
   signal: '<path class="f" d="M2 20h3v-4H2zM7 20h3v-8H7zM12 20h3V8h-3zM17 20h3V4h-3z"/>',
@@ -338,7 +371,7 @@ const mmss = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2
 function load(i) {
   cur = (i + TRACKS.length) % TRACKS.length; pos = 0;
   const tr = TRACKS[cur];
-  $("np-cover").src = tr.src; $("np-title").textContent = tr.t; $("np-artist").textContent = tr.a;
+  $("np-cover").src = tr.src; $("np-title").textContent = tr.t; $("np-artist").textContent = tr.a; $("np-album").textContent = tr.al; $("qpos").textContent = `${cur + 1}/${TRACKS.length}`;
   $("np-fmt").innerHTML = `${ic("music")} ${tr.fmt}`; $("np-dur").textContent = mmss(tr.dur);
   document.querySelectorAll("[data-title]").forEach(el => el.textContent = tr.t);
   document.querySelectorAll("[data-artist]").forEach(el => el.textContent = tr.a);
@@ -370,7 +403,17 @@ $("cap-pp").addEventListener("click", () => setPlaying(!playing));
 $("next").addEventListener("click", () => load(cur + 1));
 $("prev").addEventListener("click", () => pos > 3 ? (pos = 0, tick()) : load(cur - 1));
 $("np-bar").addEventListener("click", e => { const r = e.currentTarget.getBoundingClientRect(); pos = Math.round((e.clientX - r.left) / r.width * TRACKS[cur].dur); tick(); });
-$("fav").addEventListener("click", e => { const on = e.currentTarget.classList.toggle("on"); e.currentTarget.style.color = on ? "#fff" : ""; e.currentTarget.querySelector("svg").classList.toggle("f", on); });
+/* the action fan: same six actions, same order, plus the speed strip */
+const ACTS = [["bookmark","Add to playlist"],["queue","Queue"],["eq","Equalizer"],["mic","Karaoke"],["pencil","Edit track info"],["trash","Delete from device"]];
+let rate = 1;
+const drawActs = () => { $("acts").innerHTML = `<span class="six">` + ACTS.map(([k, l]) => `<button aria-label="${l}" title="${l}" class="${k === "trash" ? "danger" : ""}">${ic(k)}</button>`).join("") + `</span>`
+  + `<span class="speed">${[0.5, 0.75, 1, 1.25, 1.5].map(r => `<button data-rate="${r}" aria-pressed="${r === rate}">${r}×</button>`).join("")}</span>`; };
+drawActs();
+$("acts").addEventListener("click", e => { const b = e.target.closest("[data-rate]"); if (b) { rate = +b.dataset.rate; drawActs(); } });
+$("more").addEventListener("click", () => { const open = $("fan").classList.toggle("open"); $("more").setAttribute("aria-expanded", open); $("more").innerHTML = ic(open ? "close" : "more"); });
+let rep = 0;
+$("rep").addEventListener("click", () => { rep = (rep + 1) % 3; const el = $("rep"); el.innerHTML = ic(rep === 2 ? "repeat1" : "repeat"); el.classList.toggle("on", rep > 0); el.setAttribute("aria-label", `Repeat: ${["off","all","one"][rep]}`); });
+$("shuf").addEventListener("click", () => { const on = $("shuf").classList.toggle("on"); $("shuf").setAttribute("aria-label", on ? "Shuffle on" : "Shuffle off"); });
 
 load(0); pos = 50; tick(); setPlaying(true);
 }

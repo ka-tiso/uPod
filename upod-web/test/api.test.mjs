@@ -235,6 +235,17 @@ try {
   is("logout ok", (await call("/api/logout", { method: "POST", token: bob })).status, 200);
   is("  …token no longer works", (await call("/api/me", { token: bob })).status, 401);
 
+  console.log("\n== the app may call the API, other sites may not ==");
+  const pre = await fetch(`${BASE}/api/sync/manifest`, { method: "OPTIONS", headers: { origin: "https://localhost", "access-control-request-method": "PUT" } });
+  is("app preflight answered", pre.status, 204);
+  is("  …for the app's origin", pre.headers.get("access-control-allow-origin"), "https://localhost");
+  ok("  …with the sync headers allowed", (pre.headers.get("access-control-allow-headers") || "").includes("x-upod-meta"));
+  is("  …and never with credentials", pre.headers.get("access-control-allow-credentials"), null);
+  const fromApp = await fetch(`${BASE}/api/me`, { headers: { origin: "capacitor://localhost" } });
+  is("app origin gets CORS on a real call", fromApp.headers.get("access-control-allow-origin"), "capacitor://localhost");
+  const fromSite = await fetch(`${BASE}/api/me`, { headers: { origin: "https://evil.example" } });
+  is("another website gets no CORS", fromSite.headers.get("access-control-allow-origin"), null);
+
   console.log("\n== misc ==");
   is("unknown endpoint 404s", (await call("/api/nonsense")).status, 404);
   is("bad JSON is a 400", (await call("/api/login", { method: "POST", raw: true, body: "{{{", headers: { "content-type": "application/json" } })).status, 400);

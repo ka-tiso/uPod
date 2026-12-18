@@ -1,5 +1,5 @@
 // src/screens/Settings.jsx
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Capacitor } from "@capacitor/core";
 import { FolderOpen, Check, Type } from "lucide-react";
 import { usePlayerState, usePlayerActions } from "../store/PlayerContext";
@@ -11,6 +11,7 @@ import { PlayGlyph } from "../components/TransportGlyphs";
 import { getMusicFolderPath, setMusicFolderPath, MUSIC_FOLDER_ROOT } from "../audio/nativeFolder";
 import { BACKGROUND_PLAYBACK_GUIDANCE } from "../utils/backgroundPlaybackWatchdog";
 import { WHEEL_SENSITIVITIES } from "../classic/ClickWheel";
+import { syncStore } from "../sync/syncStore";
 import { HAPTIC_STRENGTHS } from "../classic/haptics";
 
 // Deliberately <span>s wearing the transport classes rather than real
@@ -34,7 +35,8 @@ function PackPreview({ pack }) {
   );
 }
 
-export default function Settings({ onOpenReviewTracks }) {
+export default function Settings({ onOpenReviewTracks, onOpenAccount }) {
+  const { config: syncConfig, status: syncStatus } = useSyncExternalStore(syncStore.subscribe, syncStore.getSnapshot);
   const { theme, buttonPack, fontFamily, selectedFolderName, albums, library, libraryError, loadingLibrary, libraryProgress, checkingForNewMusic, newMusicFound, lyricsSweep, classicMode, classicWheelSensitivity, classicHapticStrength } =
     usePlayerState();
   const pendingReviewCount = library.filter((t) => t.possiblyNotMusic && !t.reviewStatus).length;
@@ -86,6 +88,22 @@ export default function Settings({ onOpenReviewTracks }) {
         style={{ display: "none" }}
         onChange={handleFiles}
       />
+
+      <div>
+        <div className="settings-group-title">Account</div>
+        <div className="settings-row settings-row-tappable" onClick={onOpenAccount}>
+          <div>
+            <div className="settings-row-label">{syncConfig.token ? syncConfig.email : "Sign in"}</div>
+            <div className="settings-row-sub">
+              {syncConfig.token
+                ? syncStatus.phase === "syncing"
+                  ? "Syncing…"
+                  : "Songs, lyrics and playlists sync on Wi-Fi."
+                : "Keep your songs, lyrics and playlists in your account, and get them back on a new phone."}
+            </div>
+          </div>
+        </div>
+      </div>
 
       <div>
         <div className="settings-group-title">Library</div>

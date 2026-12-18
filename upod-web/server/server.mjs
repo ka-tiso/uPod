@@ -603,10 +603,10 @@ async function maybeRunTrends(why) {
   }
 }
 
-// Open CORS on the two public trends GETs, and deliberately nowhere
-// else — never on anything under /api/sync, /api/me or the auth
-// endpoints, where it would turn any website the user visits into a
-// client for their account.
+// Open CORS on the two public trends GETs. Everything else is open only
+// to the app's own origins (see appCors below), never to any website,
+// where it would turn a page the user visits into a client for their
+// account.
 //
 // It is safe here precisely because these two are already public,
 // read-only and unauthenticated: everything they serve is derived from
@@ -618,6 +618,28 @@ const TRENDS_CORS = {
   "access-control-allow-origin": "*",
   "access-control-allow-methods": "GET, OPTIONS",
 };
+
+// The uPod app itself is a different origin from this server: a
+// Capacitor WebView serves from https://localhost (Android) or
+// capacitor://localhost, and the desktop app and `npm run dev` from
+// http://localhost:<port>. Those origins — and only those — may call the
+// API cross-origin. No access-control-allow-credentials, ever: a
+// cross-origin request then carries no cookie, so the only way in is the
+// Bearer token the app keeps for itself. An ordinary website the user
+// visits can't read a response, and has no token to send.
+const APP_ORIGIN = /^(https?:\/\/localhost(:\d+)?|capacitor:\/\/localhost|https?:\/\/127\.0\.0\.1(:\d+)?)$/;
+function appCors(req) {
+  const origin = req.headers.origin;
+  if (!origin || !APP_ORIGIN.test(origin)) return null;
+  return {
+    "access-control-allow-origin": origin,
+    "access-control-allow-methods": "GET, PUT, POST, DELETE, OPTIONS",
+    "access-control-allow-headers": "authorization, content-type, x-upod-sha256, x-upod-meta",
+    "access-control-expose-headers": "x-upod-sha256",
+    "access-control-max-age": "600",
+    vary: "origin",
+  };
+}
 
 // --- static files -----------------------------------------------------------
 
@@ -724,6 +746,11 @@ const server = createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
   try {
     if (url.pathname === "/api" || url.pathname.startsWith("/api/")) {
+      const cors = appCors(req);
+      if (cors) {
+        if (req.method === "OPTIONS") return send(res, 204, "", cors);
+        for (const [k, v] of Object.entries(cors)) res.setHeader(k, v);
+      }
       if (req.method === "HEAD") return send(res, 405, "");
       return await handleApi(req, res, url);
     }

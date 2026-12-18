@@ -22,6 +22,8 @@ import { isSpotifyUrl, resolveSpotifyTrack, pickBestMatch } from "./download/spo
 import { describeSource } from "./download/qualityPresets";
 import { BACKGROUND_PLAYBACK_GUIDANCE } from "./utils/backgroundPlaybackWatchdog";
 import ErrorBoundary from "./components/ErrorBoundary";
+import { useAutoSync } from "./sync/useAutoSync";
+import Account from "./screens/Account";
 import ClassicMode from "./classic/ClassicMode";
 import Sidebar from "./components/Sidebar";
 import TopBar from "./components/TopBar";
@@ -63,6 +65,7 @@ const SCREEN_BACK_TARGETS = {
   studio: "library",
   settings: "library",
   reviewtracks: "settings",
+  account: "settings",
 };
 
 // Ceiling on how long the splash may stay up waiting for hydration. It is
@@ -127,6 +130,8 @@ function Shell() {
   // only on a fresh install/reinstall where "All files access" hasn't
   // been granted yet — see WelcomeOnboarding.jsx for why this can't just
   // be a "have I shown this before" flag.
+  // Keeps the account in step with this device on Wi-Fi (src/sync).
+  const syncDevice = useAutoSync();
   const [needsOnboarding, setNeedsOnboarding] = useState(null);
   const [screen, setScreen] = useState("library");
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -722,7 +727,10 @@ function Shell() {
               <PlaylistDetail playlist={activePlaylist} onBack={() => setScreen(playlistOrigin)} />
             )}
             {screen === "karaoke" && <Karaoke />}
-            {screen === "settings" && <Settings onOpenReviewTracks={() => setScreen("reviewtracks")} />}
+            {screen === "settings" && (
+              <Settings onOpenReviewTracks={() => setScreen("reviewtracks")} onOpenAccount={() => setScreen("account")} />
+            )}
+            {screen === "account" && <Account device={syncDevice} onBack={() => setScreen("settings")} />}
             {screen === "reviewtracks" && <ReviewTracks onBack={() => setScreen("settings")} />}
           </div>
           </NavProvider>

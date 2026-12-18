@@ -174,6 +174,34 @@ says so where someone will actually read it.
 
 ---
 
+## How the app syncs
+
+The app's side lives in `src/sync/`. Sign in once under **Settings ›
+Account** and it runs on its own, Wi-Fi only: when the app opens, when it
+comes back to the front, when Wi-Fi connects, two minutes after the
+library or a playlist changes, and every half hour while it's open.
+Each pass moves only what changed since the last one (a ledger on the
+phone remembers what it sent), so a pass cut short just carries on next
+time.
+
+| What | Stored as | Why |
+|---|---|---|
+| Songs | `audio/<path without extension>` — an MP3. MP3 files go up untouched; FLAC, M4A, OGG and Opus are re-encoded to 192 kbps MP3 with an ID3v2 tag (title, artist, album, cover). | MP3 plays on every device and player. |
+| Lyrics | `lyrics/<same key>` — the `.lrc` or plain text, gzipped. | Restored beside the song as `.lrc`, where Karaoke looks. |
+| Playlists | The state document, gzipped inside its JSON. Songs are named by their path without extension, not by the device's track id. | A restored copy has a new id; its path is the same. |
+
+Signing in on a new phone restores the account: songs land in the music
+folder under their original names (as `.mp3`), lyrics beside them, and
+the playlists map onto the new copies. Two phones editing the same
+playlist are merged against the last version both saw, so each side's
+additions and removals survive. A song deleted on one phone is deleted
+from the account and never put back; other phones keep their copy. If
+many songs disappear at once (an unmounted card, a revoked permission),
+nothing is deleted and the app says why.
+
+`node upod-web/test/sync.test.mjs` runs the real engine against a real
+server with pretend phones.
+
 ## The trends worker
 
 Answers one question weekly: **whose name keeps turning up in YouTube
