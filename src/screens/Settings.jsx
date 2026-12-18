@@ -12,10 +12,7 @@ import { getMusicFolderPath, setMusicFolderPath, MUSIC_FOLDER_ROOT } from "../au
 import { BACKGROUND_PLAYBACK_GUIDANCE } from "../utils/backgroundPlaybackWatchdog";
 import { WHEEL_SENSITIVITIES } from "../classic/ClickWheel";
 import { testWebBase } from "../agent/suggestions";
-import {
-  webUrl, apiUrl, webOverride, apiOverride, setWebOverride, setApiOverride,
-  WEB_URL_DEFAULT, API_URL_DEFAULT,
-} from "../config/servers";
+import { webUrl, webOverride, setWebOverride, WEB_URL_DEFAULT } from "../config/servers";
 import { HAPTIC_STRENGTHS } from "../classic/haptics";
 
 // Deliberately <span>s wearing the transport classes rather than real
@@ -55,12 +52,11 @@ export default function Settings({ onOpenReviewTracks }) {
   const inputRef = useRef(null);
   const [fontPickerOpen, setFontPickerOpen] = useState(false);
   const isNative = Capacitor.isNativePlatform();
-  // The Server section. Both addresses ship with the build (see
-  // src/config/servers.js); these are the overrides, behind Advanced,
-  // for a self-hosted server or a laptop on the LAN.
+  // The Server section. The address ships with the build (see
+  // src/config/servers.js); this is the override, behind Advanced, for
+  // serving the site from a laptop while working on it.
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [webBaseInput, setWebBaseInput] = useState(() => webOverride());
-  const [apiBaseInput, setApiBaseInput] = useState(() => apiOverride());
   const [webBaseResult, setWebBaseResult] = useState(null);
   const [webBaseBusy, setWebBaseBusy] = useState(false);
   const [webBaseSaved, setWebBaseSaved] = useState(false);
@@ -84,11 +80,12 @@ export default function Settings({ onOpenReviewTracks }) {
     setWebBaseBusy(true);
     setWebBaseResult(null);
     try {
-      setWebBaseInput(setWebOverride(webBaseInput));
-      setApiOverride(apiBaseInput);
-      const saved = apiOverride() || API_URL_DEFAULT;
-      setApiBaseInput(apiOverride());
-      setWebBaseResult(saved ? await testWebBase(saved) : { ok: false, message: "No account server to test." });
+      const saved = setWebOverride(webBaseInput) || WEB_URL_DEFAULT;
+      setWebBaseInput(webOverride());
+      // Fetches the site's suggestions file, so a wrong address says so
+      // here rather than being discovered later as an Agent quietly
+      // showing its built-in chips.
+      setWebBaseResult(saved ? await testWebBase(saved) : { ok: false, message: "No address to test." });
       setWebBaseSaved(true);
       setTimeout(() => setWebBaseSaved(false), 2500);
     } finally {
@@ -281,8 +278,9 @@ export default function Settings({ onOpenReviewTracks }) {
           <div>
             <div className="settings-row-label">Where uPod connects</div>
             <div className="settings-row-sub">
-              Website {webUrl() || "— not set"}. Account, sync and trending {apiUrl() || "— not set"}.
-              {webOverride() || apiOverride() ? " Overridden on this device." : ""}
+              The uPod website, {webUrl() || "— not set"} — opened by double-tapping the logo, and where the
+              Agent reads this week's trending artists.
+              {webOverride() ? " Overridden on this device." : ""}
             </div>
           </div>
           <button
@@ -297,8 +295,8 @@ export default function Settings({ onOpenReviewTracks }) {
           {advancedOpen && (
             <>
               <div className="settings-row-sub">
-                Leave either box empty to use the address this build shipped with. Changing the account
-                server signs this device out: a different server is a different account.
+                Leave it empty to use the address this build shipped with. Worth changing only to point at
+                your own copy of the site.
               </div>
               <label className="settings-row-label" htmlFor="srv-web">Website</label>
               <input
@@ -306,18 +304,6 @@ export default function Settings({ onOpenReviewTracks }) {
                 value={webBaseInput}
                 onChange={(e) => setWebBaseInput(e.target.value)}
                 placeholder={WEB_URL_DEFAULT || "upod.example.com"}
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-                inputMode="url"
-                style={SERVER_INPUT_STYLE}
-              />
-              <label className="settings-row-label" htmlFor="srv-api">Account &amp; sync server</label>
-              <input
-                id="srv-api"
-                value={apiBaseInput}
-                onChange={(e) => setApiBaseInput(e.target.value)}
-                placeholder={API_URL_DEFAULT || "192.168.1.10:8787"}
                 autoCapitalize="none"
                 autoCorrect="off"
                 spellCheck={false}
@@ -336,14 +322,12 @@ export default function Settings({ onOpenReviewTracks }) {
                 <button className="ghost-btn" onClick={saveServers} disabled={webBaseBusy}>
                   {webBaseBusy ? "Checking…" : webBaseSaved ? "Saved" : "Save & test"}
                 </button>
-                {(webBaseInput || apiBaseInput) && (
+                {webBaseInput && (
                   <button
                     className="ghost-btn"
                     onClick={() => {
                       setWebBaseInput(setWebOverride(""));
-                      setApiOverride("");
-                      setApiBaseInput("");
-                      setWebBaseResult({ ok: true, message: "Back to the addresses this build shipped with." });
+                      setWebBaseResult({ ok: true, message: "Back to the address this build shipped with." });
                       setWebBaseSaved(false);
                     }}
                     disabled={webBaseBusy}

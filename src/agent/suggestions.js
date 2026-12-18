@@ -26,7 +26,7 @@
 
 import { CapacitorHttp } from "@capacitor/core";
 import { Preferences } from "@capacitor/preferences";
-import { apiUrl, apiOverride, setApiOverride, API_URL_DEFAULT } from "../config/servers";
+import { webUrl, webOverride, setWebOverride, WEB_URL_DEFAULT } from "../config/servers";
 
 const BASE_KEY = "upod_web_base";
 const CACHE_KEY = "upod_trend_suggestions";
@@ -49,24 +49,22 @@ export const BUILT_IN = [
 
 // --- where the server is -----------------------------------------------------
 
-// The Agent's chips come from the trends worker, which lives on the
-// account/sync/trends server — VITE_UPOD_API_URL, not the website. The
-// address itself is decided in src/config/servers.js; this stays async
-// because every caller already awaits it.
+// The Agent's chips come from the website — VITE_UPOD_WEB_URL, decided
+// in src/config/servers.js. Stays async because every caller awaits it.
 export async function getWebBase() {
-  return apiUrl() || null;
+  return webUrl() || null;
 }
 
 // A legacy override, from when this address was typed into Settings by
-// hand under "Agent suggestions". Migrated once, so an install that was
-// pointed at a self-hosted server keeps talking to it; after that the
-// override lives with the other one, under Settings > Server > Advanced.
+// hand under "Agent suggestions". Migrated once, so an install pointed
+// at its own copy of the site keeps working; after that the override
+// lives under Settings > Server > Advanced.
 export async function migrateLegacyWebBase() {
   try {
     const { value } = await Preferences.get({ key: BASE_KEY });
     const legacy = normalizeBase(value);
     if (!legacy) return;
-    if (!apiOverride() && legacy !== API_URL_DEFAULT) setApiOverride(legacy);
+    if (!webOverride() && legacy !== WEB_URL_DEFAULT) setWebOverride(legacy);
     await Preferences.remove({ key: BASE_KEY });
   } catch {
     /* nothing stored, or no storage: the build-time address stands */
@@ -74,7 +72,7 @@ export async function migrateLegacyWebBase() {
 }
 
 export async function setWebBase(url) {
-  const clean = setApiOverride(url) || null;
+  const clean = setWebOverride(url) || null;
   try {
     // The old server's suggestions must not survive being pointed at a
     // new one, or at none.
@@ -149,10 +147,17 @@ function sanitize(raw) {
     .slice(0, 8);
 }
 
+// The site is static: no API, just a file the weekly trends job commits
+// alongside the pages. Same shape as the endpoint this replaced
+// ({ week, suggestions: [...] }), so everything downstream is unchanged
+// — including `limit`, which is applied here now that the server can no
+// longer apply it.
+export const SUGGESTIONS_PATH = "/data/suggestions.json";
+
 async function fetchSuggestions(base, limit) {
   const res = await Promise.race([
     CapacitorHttp.get({
-      url: `${base}/api/trends/suggestions?limit=${limit}`,
+      url: `${base}${SUGGESTIONS_PATH}`,
       headers: { accept: "application/json" },
     }),
     new Promise((_, reject) => setTimeout(() => reject(new Error("timed out")), REQUEST_TIMEOUT_MS)),
@@ -162,7 +167,7 @@ async function fetchSuggestions(base, limit) {
   // CapacitorHttp parses JSON when the content type says so and hands
   // back a string when it doesn't; both happen in practice.
   const body = typeof res?.data === "string" ? JSON.parse(res.data) : res?.data;
-  return sanitize(body?.suggestions);
+  return sanitize(body?.suggestions).slice(0, limit);
 }
 
 // --- what the screen calls ----------------------------------------------------
