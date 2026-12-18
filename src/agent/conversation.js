@@ -250,7 +250,9 @@ function askConfirm(convo, target, prefix = "") {
       : `${target.artist || "the artist"}'s own playlists first, then YouTube generally`;
   return {
     messages: [
-      say(`${prefix}Before I go looking: ${what}${recency}. I'll check ${where}. Shall I search?`, { window: "confirm" }),
+      // Lower-cased after a lead-in ("Taking that as what you're after —
+      // before I go looking…"), capitalised when it opens the reply.
+      say(`${prefix}${prefix ? "before" : "Before"} I go looking: ${what}${recency}. I'll check ${where}. Shall I search?`, { window: "confirm" }),
     ],
     convo: { ...convo, state: "confirm", target },
   };

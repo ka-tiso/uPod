@@ -39,8 +39,15 @@ const mint = () => `m${nextId++}`;
 // back to the built-in examples whenever it can't. BUILT_IN is the
 // floor, not the default — see that file.
 
+// The screen opens with its own greeting and its own question
+// (openingLines), so the conversation starts where those leave it:
+// greeted, and waiting on the Y/N under "Is there a song…?". Starting it
+// at INITIAL made the first reply say "Good morning —" again, and made
+// tapping Yes or No on that opening question do nothing at all.
+const OPENED = { ...INITIAL, greeted: true, state: "offer" };
+
 export default function AgentChat({ onDownload }) {
-  const [convo, setConvo] = useState(INITIAL);
+  const [convo, setConvo] = useState(OPENED);
   const [messages, setMessages] = useState(() => openingLines());
   const [draft, setDraft] = useState("");
   const [working, setWorking] = useState(false);
@@ -215,7 +222,7 @@ export default function AgentChat({ onDownload }) {
   }
 
   function reset() {
-    setConvo(INITIAL);
+    setConvo(OPENED);
     setMessages(openingLines());
     setDraft("");
   }
