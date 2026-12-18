@@ -1,5 +1,5 @@
 // src/config/servers.js
-// The two addresses uPod talks to, and the one place that decides them.
+// The address uPod talks to, and the one place that decides it.
 //
 // There used to be two separate "server" boxes in Settings — one under
 // Agent suggestions, one on the Account screen — and both started empty.
@@ -7,23 +7,20 @@
 // app shipped not knowing where its own website was, and waited to be
 // told by someone who had no reason to know the answer.
 //
-// So both are set at build time and neither is a secret:
+// So it is set at build time, and it is not a secret:
 //
-//   VITE_UPOD_WEB_URL   the website (the logo double-tap).
-//   VITE_UPOD_API_URL   the account/sync/trends server: sync, the
-//                       Agent's trending chips, the Account screen.
+//   VITE_UPOD_WEB_URL   the website. The logo double-tap opens it, and
+//                       the Agent's trending chips read a static JSON
+//                       file from it.
 //
-// They are genuinely two addresses, not one with two paths: the site is
-// static on Vercel, the API is a Cloudflare Worker, and the site calls
-// the Worker by its absolute URL.
+// There is deliberately no second address. The site is static — no
+// accounts, no API — so one origin answers for everything the app asks
+// of it, and two fields for one address is how they end up disagreeing.
 //
-// An override stays possible for a self-hosted server or a laptop on the
-// LAN during development. It lives under Settings > Server > Advanced,
-// in localStorage rather than Preferences so that syncStore can read it
-// synchronously while it builds its first config.
+// An override stays possible, for serving the site from a laptop while
+// working on it. It lives under Settings > Server > Advanced.
 
 const WEB_OVERRIDE_KEY = "upod.web.override";
-const API_OVERRIDE_KEY = "upod.api.override";
 
 // Accepts what a person would actually type — "upod.example.com",
 // "https://upod.example.com/", "192.168.1.10:8787" — and returns an
@@ -47,11 +44,6 @@ export function normalize(raw) {
 // import.meta.env is read through optional chaining because these modules
 // are also imported by tests running under plain Node.
 export const WEB_URL_DEFAULT = normalize(import.meta.env?.VITE_UPOD_WEB_URL);
-export const API_URL_DEFAULT =
-  normalize(import.meta.env?.VITE_UPOD_API_URL) ||
-  // The name this setting had before it was split in two. Honoured so an
-  // existing self-hosted build keeps working after an update.
-  normalize(import.meta.env?.VITE_UPOD_SERVER);
 
 function readOverride(key) {
   try {
@@ -76,10 +68,5 @@ function writeOverride(key, value) {
 // otherwise. Synchronous on purpose — every caller wants an answer
 // before its first request, not a promise.
 export const webUrl = () => readOverride(WEB_OVERRIDE_KEY) || WEB_URL_DEFAULT;
-export const apiUrl = () => readOverride(API_OVERRIDE_KEY) || API_URL_DEFAULT;
-
 export const webOverride = () => readOverride(WEB_OVERRIDE_KEY);
-export const apiOverride = () => readOverride(API_OVERRIDE_KEY);
-
 export const setWebOverride = (value) => writeOverride(WEB_OVERRIDE_KEY, value);
-export const setApiOverride = (value) => writeOverride(API_OVERRIDE_KEY, value);
