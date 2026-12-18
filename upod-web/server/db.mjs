@@ -128,7 +128,9 @@ export function blobPath(root, userId, kind, keyHash) {
 
 export const KINDS = new Set(["audio", "lyrics", "cover"]);
 
-// 2 GB. Generous for compressed audio (a 128 kbps copy of a 4-minute
-// track is about 4 MB, so this is a few hundred albums) and small enough
-// that one account can't fill a disk.
-export const DEFAULT_QUOTA = 2 * 1024 * 1024 * 1024;
+// No limit by default: this server holds a handful of people's music,
+// and the disk is the real limit. 0 means unlimited. A server opened up
+// to more people can set one with --quota-gb (or UPOD_QUOTA_GB), which
+// applies to accounts created from then on.
+export const DEFAULT_QUOTA = 0;
+export const hasQuota = (user) => Number(user?.quota_bytes) > 0;

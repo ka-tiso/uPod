@@ -13,8 +13,7 @@
 // and their playlists, lyrics and a compressed copy of their library
 // follow them between a phone and a laptop. The blobs are deliberately
 // *compressed* copies — this is a way to pick up where you left off, not
-// a backup of master files, and conflating the two would quietly turn a
-// 2 GB quota into a tenth of a music library.
+// a backup of master files.
 
 import { createServer } from "node:http";
 import { createReadStream, createWriteStream } from "node:fs";
@@ -24,7 +23,7 @@ import { dirname, extname, join, normalize, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { pipeline } from "node:stream/promises";
 
-import { openDatabase, makeQueries, blobPath, KINDS, DEFAULT_QUOTA } from "./db.mjs";
+import { openDatabase, makeQueries, blobPath, KINDS, DEFAULT_QUOTA, hasQuota } from "./db.mjs";
 import { initTrends, isoWeek } from "./trends/store.mjs";
 import { runOnce, trendsFor, suggestionsFor, loadConfig } from "./trends/worker.mjs";
 import {
@@ -49,6 +48,9 @@ function option(name, fallback) {
 }
 
 const PORT = Number(option("port", 8787));
+// Per-account storage limit for new accounts, in GB. Unset = unlimited.
+const QUOTA_GB = Number(option("quota-gb", process.env.UPOD_QUOTA_GB || 0)) || 0;
+const NEW_ACCOUNT_QUOTA = QUOTA_GB > 0 ? Math.round(QUOTA_GB * 1024 ** 3) : DEFAULT_QUOTA;
 const HOST = option("host", "127.0.0.1");
 const DATA = resolve(option("data", join(HERE, "data")));
 const PUBLIC = resolve(option("public", join(HERE, "..", "public")));
@@ -68,12 +70,12 @@ const q = makeQueries(db);
 // Shares the account database — one file to back up, one to lose.
 initTrends(db);
 
-// The trends worker. Off unless asked for, because it spends real time
-// in yt-dlp and a server that only serves downloads shouldn't be doing
-// that uninvited. `--trends` runs it in-process on a weekly timer;
-// otherwise the CLI (server/trends/worker.mjs --once) or cron can drive
-// it and this process just reads what it wrote.
-const TRENDS_ENABLED = process.argv.includes("--trends") || process.env.UPOD_TRENDS === "1";
+// The trends worker runs in-process on a weekly schedule. The CLI
+// (server/trends/worker.mjs --once) or cron can still drive it instead.
+// On unless turned off: the weekly run is what keeps the leaderboard
+// current. `--no-trends` (or UPOD_TRENDS=0) is for a server that should
+// only hand out downloads, and for the test suite.
+const TRENDS_ENABLED = !process.argv.includes("--no-trends") && process.env.UPOD_TRENDS !== "0";
 // Creating an account starts a run, so that signing up is all it takes
 // for the Agent to have something to suggest. Two cases want that off:
 // the test suite, which registers accounts constantly and must not
@@ -87,7 +89,7 @@ const TRENDS_CONFIG = loadConfig({
   maxArtists: Number(option("trends-limit", 0)) || undefined,
   concurrency: Number(option("trends-concurrency", 0)) || undefined,
   sources: {
-    billboard: process.argv.includes("--billboard") || process.env.UPOD_BILLBOARD === "1",
+    billboard: !process.argv.includes("--no-billboard") && process.env.UPOD_BILLBOARD !== "0",
   },
 });
 await mkdir(BLOBS, { recursive: true });
@@ -203,7 +205,8 @@ function publicUser(user) {
     id: user.id,
     email: user.email,
     createdAt: user.created_at,
-    quotaBytes: user.quota_bytes,
+    // null = no limit
+    quotaBytes: hasQuota(user) ? user.quota_bytes : null,
     usedBytes: Number(usage.bytes),
     itemCount: Number(usage.count),
   };
@@ -249,7 +252,7 @@ async function handleApi(req, res, url) {
     }
 
     const id = newUserId();
-    q.insertUser.run(id, email, await hashPassword(password.value), now(), DEFAULT_QUOTA);
+    q.insertUser.run(id, email, await hashPassword(password.value), now(), NEW_ACCOUNT_QUOTA);
 
     const token = newToken();
     q.insertSession.run(hashToken(token), id, now(), now() + SESSION_DAYS * 86400_000, body.device || null);
@@ -465,7 +468,7 @@ async function handleApi(req, res, url) {
     return ok(res, {
       items,
       usedBytes: Number(usage.bytes),
-      quotaBytes: auth.user.quota_bytes,
+      quotaBytes: hasQuota(auth.user) ? auth.user.quota_bytes : null,
     });
   }
 
@@ -506,7 +509,7 @@ async function handleApi(req, res, url) {
       const usage = Number(q.usage.get(auth.user.id).bytes);
       const existing = q.item.get(auth.user.id, kind, key);
       const freed = existing ? Number(existing.size) : 0;
-      if (declared && usage - freed + declared > auth.user.quota_bytes) {
+      if (hasQuota(auth.user) && declared && usage - freed + declared > auth.user.quota_bytes) {
         return fail(res, 413, "That would put you over your storage limit.", "quota_exceeded");
       }
 
@@ -527,7 +530,7 @@ async function handleApi(req, res, url) {
         }
         await new Promise((r, j) => out.end((e) => (e ? j(e) : r())));
 
-        if (usage - freed + size > auth.user.quota_bytes) {
+        if (hasQuota(auth.user) && usage - freed + size > auth.user.quota_bytes) {
           throw Object.assign(new Error("quota"), { quota: true });
         }
 
@@ -603,10 +606,10 @@ async function maybeRunTrends(why) {
   }
 }
 
-// Open CORS on the two public trends GETs, and deliberately nowhere
-// else — never on anything under /api/sync, /api/me or the auth
-// endpoints, where it would turn any website the user visits into a
-// client for their account.
+// Open CORS on the two public trends GETs. Everything else is open only
+// to the app's own origins (see appCors below), never to any website,
+// where it would turn a page the user visits into a client for their
+// account.
 //
 // It is safe here precisely because these two are already public,
 // read-only and unauthenticated: everything they serve is derived from
@@ -618,6 +621,28 @@ const TRENDS_CORS = {
   "access-control-allow-origin": "*",
   "access-control-allow-methods": "GET, OPTIONS",
 };
+
+// The uPod app itself is a different origin from this server: a
+// Capacitor WebView serves from https://localhost (Android) or
+// capacitor://localhost, and the desktop app and `npm run dev` from
+// http://localhost:<port>. Those origins — and only those — may call the
+// API cross-origin. No access-control-allow-credentials, ever: a
+// cross-origin request then carries no cookie, so the only way in is the
+// Bearer token the app keeps for itself. An ordinary website the user
+// visits can't read a response, and has no token to send.
+const APP_ORIGIN = /^(https?:\/\/localhost(:\d+)?|capacitor:\/\/localhost|https?:\/\/127\.0\.0\.1(:\d+)?)$/;
+function appCors(req) {
+  const origin = req.headers.origin;
+  if (!origin || !APP_ORIGIN.test(origin)) return null;
+  return {
+    "access-control-allow-origin": origin,
+    "access-control-allow-methods": "GET, PUT, POST, DELETE, OPTIONS",
+    "access-control-allow-headers": "authorization, content-type, x-upod-sha256, x-upod-meta",
+    "access-control-expose-headers": "x-upod-sha256",
+    "access-control-max-age": "600",
+    vary: "origin",
+  };
+}
 
 // --- static files -----------------------------------------------------------
 
@@ -724,6 +749,11 @@ const server = createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
   try {
     if (url.pathname === "/api" || url.pathname.startsWith("/api/")) {
+      const cors = appCors(req);
+      if (cors) {
+        if (req.method === "OPTIONS") return send(res, 204, "", cors);
+        for (const [k, v] of Object.entries(cors)) res.setHeader(k, v);
+      }
       if (req.method === "HEAD") return send(res, 405, "");
       return await handleApi(req, res, url);
     }
@@ -742,7 +772,7 @@ const server = createServer(async (req, res) => {
 // process open on its own.
 setInterval(() => q.pruneSessions.run(now()), 3600_000).unref();
 
-// The trends worker, when asked for with --trends.
+// The trends worker's weekly schedule (off with --no-trends).
 //
 // Checked hourly rather than scheduled weekly, because a weekly timer
 // assumes the process lives a week — and this one gets restarted by
@@ -769,7 +799,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         TRENDS_ENABLED
           ? `on (weekly${TRENDS_CONFIG.sources.billboard ? ", billboard enabled" : ""})`
           : TRENDS_ON_REGISTER
-            ? "runs when an account is created; --trends adds a weekly schedule"
+            ? "off (--no-trends); still runs when an account is created"
             : "off (--no-auto-trends)"
       }`
     );

@@ -2,7 +2,7 @@
 // The weekly job, and the thing the Agent screen eventually reads.
 //
 //   node upod-web/server/trends/worker.mjs --once
-//   node upod-web/server/trends/worker.mjs --once --limit 5 --billboard
+//   node upod-web/server/trends/worker.mjs --once --limit 5 --no-billboard
 //
 // Collect candidates → count how often each is talked about in
 // non-music videos this week → store a row per artist per week → rank.
@@ -17,18 +17,17 @@
 
 import { isoWeek, weekBefore, slugify, makeTrendQueries, streakFor } from "./store.mjs";
 import { collectCandidates } from "./sources.mjs";
-import { countAll, findYtDlp } from "./mentions.mjs";
+import { countAll, findYtDlp, channelSearchUrl } from "./mentions.mjs";
 import { fileURLToPath } from "node:url";
 
 export const DEFAULT_CONFIG = {
   sources: {
-    // Off by default. Billboard publishes no API and their terms are
-    // their own, so enabling this is a decision the operator should make
-    // knowingly rather than inherit. See the note in sources.mjs for
-    // what is and isn't taken from the page.
-    billboard: false,
-    billboardCharts: ["artist-100"],
-    billboardLimit: 50,
+    // On by default: the Hot 100 is the quickest way to know who is worth
+    // asking YouTube about this week. Only artist names are taken from
+    // the page (see sources.mjs). `--no-billboard` turns it off.
+    billboard: true,
+    billboardCharts: ["hot-100"],
+    billboardLimit: 100,
     seed: true,
     library: true,
   },
@@ -38,7 +37,10 @@ export const DEFAULT_CONFIG = {
   seedPath: fileURLToPath(new URL("./seed-artists.json", import.meta.url)),
   // How many artists a run will actually count. Each costs two yt-dlp
   // calls, so this is the dial between freshness and an hour of CPU.
-  maxArtists: 40,
+  // Enough to cover every artist credited on the Hot 100 plus the seed
+  // list. Each costs two yt-dlp calls, so a full run is roughly an hour
+  // at the default concurrency, once a week.
+  maxArtists: 120,
   sample: 10,
   width: 20,
   concurrency: 2,
@@ -123,6 +125,7 @@ export async function runOnce(db, config = DEFAULT_CONFIG, { log = () => {} } = 
       counted.sampled,
       now
     );
+    q.setYoutube.run(counted.youtube || null, slug, counted.youtube || null);
   }
 
   q.finishRun.run(Date.now(), shortlist.length, problems.join("; ") || null, runId);
@@ -165,6 +168,11 @@ export function trendsFor(db, { week, limit = 20 } = {}) {
       return {
         name: row.name,
         slug: row.slug,
+        // The artist's own channel when a run has seen it, otherwise a
+        // YouTube channel search for the name, so the link always goes
+        // somewhere useful.
+        youtube: row.youtube_url || channelSearchUrl(row.name),
+        youtubeIsChannel: Boolean(row.youtube_url),
         mentions,
         musicVideos: Number(row.music_videos),
         sampled: Number(row.sampled),
@@ -286,7 +294,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     maxArtists: Number(arg("limit", DEFAULT_CONFIG.maxArtists)),
     concurrency: Number(arg("concurrency", DEFAULT_CONFIG.concurrency)),
     sources: {
-      billboard: flag("billboard"),
+      billboard: !flag("no-billboard"),
       seed: !flag("no-seed"),
       library: !flag("no-library"),
     },

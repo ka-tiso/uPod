@@ -9,7 +9,8 @@
 // music/not-music classification the whole count rests on.
 import { DatabaseSync } from "node:sqlite";
 import { initTrends, isoWeek, weekBefore, slugify, makeTrendQueries, streakFor } from "../server/trends/store.mjs";
-import { classify } from "../server/trends/mentions.mjs";
+import { classify, titleMentions, ownChannelUrl, channelSearchUrl } from "../server/trends/mentions.mjs";
+import { splitCredit, songChartArtists } from "../server/trends/sources.mjs";
 import { score, trendsFor, suggestionsFor } from "../server/trends/worker.mjs";
 
 let pass = 0;
@@ -137,6 +138,11 @@ is("mentions this week", cb.mentions, 22);
 is("last week's figure kept", cb.lastWeek, 18);
 is("delta computed", cb.delta, 4);
 is("trend is up", cb.trend, "up");
+ok("no channel yet links to a channel search", cb.youtube.startsWith("https://www.youtube.com/results?") && cb.youtubeIsChannel === false);
+q.setYoutube.run("https://www.youtube.com/@chrisbrown", "chris-brown", "https://www.youtube.com/@chrisbrown");
+q.setYoutube.run(null, "chris-brown", null);
+const cb2 = trendsFor(db, { week: "2026-W51", limit: 10 }).artists.find((a) => a.name === "Chris Brown");
+is("stored channel is the link, and a later miss doesn't blank it", [cb2.youtube, cb2.youtubeIsChannel], ["https://www.youtube.com/@chrisbrown", true]);
 is("streak carried through", cb.weeks, 4);
 
 const fresh = trends.artists.find((a) => a.name === "Fresh Face");
@@ -163,6 +169,31 @@ ok(
     suggestions.length < 2,
   JSON.stringify(suggestions.map((s) => s.text))
 );
+
+
+console.log("\n== only a title mention counts ==");
+ok("name in title", titleMentions({ title: "Ada Renn on her new album | Interview" }, "Ada Renn"));
+ok("accents fold", titleMentions({ title: "BEYONCÉ reacts to fans" }, "Beyonce"));
+ok("description alone doesn't count", !titleMentions({ title: "Top 10 songs this week", description: "feat. Ada Renn" }, "Ada Renn"));
+ok("whole words only", !titleMentions({ title: "Raekwon breaks it down" }, "Rae"));
+
+console.log("\n== the artist's own YouTube channel ==");
+is("own channel url", ownChannelUrl({ channel: "Ada Renn", channel_url: "https://www.youtube.com/@adarenn" }, "Ada Renn"), "https://www.youtube.com/@adarenn");
+is("from channel id", ownChannelUrl({ uploader: "Ada Renn", channel_id: "UC123" }, "Ada Renn"), "https://www.youtube.com/channel/UC123");
+is("topic channel skipped", ownChannelUrl({ channel: "Ada Renn - Topic", channel_url: "https://www.youtube.com/channel/UCx" }, "Ada Renn"), null);
+is("someone else's channel", ownChannelUrl({ channel: "Pop Reacts", channel_url: "https://www.youtube.com/@popreacts" }, "Ada Renn"), null);
+is("only youtube links", ownChannelUrl({ channel: "Ada Renn", channel_url: "https://evil.example/x" }, "Ada Renn"), null);
+ok("fallback is a channel search", channelSearchUrl("Ada Renn").includes("search_query=Ada%20Renn"));
+
+console.log("\n== Hot 100 credits ==");
+is("solo", splitCredit("Ada Renn"), ["Ada Renn"]);
+is("featuring", splitCredit("Ada Renn Featuring Lowfield"), ["Ada Renn", "Lowfield"]);
+is("list with join", splitCredit("Ada Renn, Mira Sol & Lowfield"), ["Ada Renn", "Mira Sol", "Lowfield"]);
+is("comma name kept whole", splitCredit("Tyler, The Creator"), ["Tyler, The Creator"]);
+const row = (song, credit) => `<div class="o-chart-results-list-row-container"><ul><li><h3 id="title-of-a-story" class="c-title">${song}</h3><span class="c-label  a-no-trucate a-font-primary-s">${credit}</span></li></ul></div>`;
+is("chart page → artists in order",
+  songChartArtists(`<html>${row("Copper Sky", "Ada Renn")}${row("Night Bus", "Lowfield Featuring Mira Sol")}${row("Slow &amp; Low", "The Wending")}</html>`),
+  ["Ada Renn", "Lowfield", "Mira Sol", "The Wending"]);
 
 console.log("\n== an empty database says so rather than guessing ==");
 const empty = new DatabaseSync(":memory:");

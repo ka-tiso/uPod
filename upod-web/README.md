@@ -162,17 +162,46 @@ out. `maxmem` has to be set explicitly — Node's 32 MB default is below
 what N=65536 needs and the call fails outright rather than quietly
 weakening itself.
 
-### Quota
+### Storage limit
 
-2 GB per account. A 128 kbps copy of a four-minute track is about 4 MB,
-so that is a few hundred albums.
+None by default — this holds a handful of people's music, and the disk
+(or the R2 bucket) is the real limit. `--quota-gb 5` (or
+`UPOD_QUOTA_GB=5`) sets one for accounts created from then on; the API
+reports `quotaBytes: null` when there's no limit.
 
-The uploads are *compressed* copies on purpose. This is a way to pick up
-where you left off, not a backup of master files — conflating the two
-would quietly turn 2 GB into a tenth of a real library. The account page
-says so where someone will actually read it.
+The uploads are *compressed* copies on purpose (MP3, see "How the app
+syncs"). This is a way to pick up where you left off, not a backup of
+master files.
 
 ---
+
+## How the app syncs
+
+The app's side lives in `src/sync/`. Sign in once under **Settings ›
+Account** and it runs on its own, Wi-Fi only: when the app opens, when it
+comes back to the front, when Wi-Fi connects, two minutes after the
+library or a playlist changes, and every half hour while it's open.
+Each pass moves only what changed since the last one (a ledger on the
+phone remembers what it sent), so a pass cut short just carries on next
+time.
+
+| What | Stored as | Why |
+|---|---|---|
+| Songs | `audio/<path without extension>` — an MP3. MP3 files go up untouched; FLAC, M4A, OGG and Opus are re-encoded to 192 kbps MP3 with an ID3v2 tag (title, artist, album, cover). | MP3 plays on every device and player. |
+| Lyrics | `lyrics/<same key>` — the `.lrc` or plain text, gzipped. | Restored beside the song as `.lrc`, where Karaoke looks. |
+| Playlists | The state document, gzipped inside its JSON. Songs are named by their path without extension, not by the device's track id. | A restored copy has a new id; its path is the same. |
+
+Signing in on a new phone restores the account: songs land in the music
+folder under their original names (as `.mp3`), lyrics beside them, and
+the playlists map onto the new copies. Two phones editing the same
+playlist are merged against the last version both saw, so each side's
+additions and removals survive. A song deleted on one phone is deleted
+from the account and never put back; other phones keep their copy. If
+many songs disappear at once (an unmounted card, a revoked permission),
+nothing is deleted and the app says why.
+
+`node upod-web/test/sync.test.mjs` runs the real engine against a real
+server with pretend phones.
 
 ## The trends worker
 
@@ -189,24 +218,33 @@ in the conversation whether or not they put anything out.
 intended path: sign up, and by the time you next open the Agent it has
 something to suggest. Signing up is a clearer signal that someone wants
 the thing the account is for than a command-line switch set weeks ago —
-so this happens with or without `--trends`, and `--no-auto-trends` (or
-`UPOD_AUTO_TRENDS=0`) turns it off for anyone driving the worker from
-cron. The test suite passes that flag, so running the tests never
-spawns yt-dlp.
+and `--no-auto-trends` (or `UPOD_AUTO_TRENDS=0`) turns that off for
+anyone driving the worker from cron.
+
+**It also runs weekly on its own.** The server checks every hour whether
+this ISO week has figures yet and runs if not, so a restart or a week of
+downtime catches up by itself. `--no-trends` (or `UPOD_TRENDS=0`) turns
+the schedule off. The test suite passes both flags, so running the tests
+never spawns yt-dlp.
+
+It needs `yt-dlp` on the server: `UPOD_YTDLP`, then
+`upod-desktop/bin/yt-dlp`, then the `PATH`. Without it every count is
+zero and the run log says why.
 
 Runs are idempotent per ISO week: a hundred sign-ups in an afternoon
 produce one run.
 
 ```
 node upod-web/server/trends/worker.mjs --once              # one run
-node upod-web/server/trends/worker.mjs --once --billboard  # with the chart source
+node upod-web/server/trends/worker.mjs --once --no-billboard  # seed list only
 node upod-web/server/trends/worker.mjs --show              # what it found
 node upod-web/server/trends/worker.mjs --suggestions       # what the Agent will say
-node upod-web/server/server.mjs --trends                   # run it weekly in-process
+node upod-web/server/server.mjs --no-trends                # serve without the weekly run
 ```
 
-Roughly 14 seconds per artist at the default concurrency of 2, so a
-40-artist run is about 9 minutes. It is a weekly background job; the
+Roughly 14 seconds per artist at the default concurrency of 2. A run
+counts up to 120 artists (the Hot 100's credits plus the seed list), so
+about half an hour to an hour. It is a weekly background job; the
 app never waits on it.
 
 ### How a count is made
@@ -221,9 +259,15 @@ Two yt-dlp calls per artist, no more:
    (titles lie, categories don't). One process for all ten shares the
    interpreter start-up, which is most of the cost.
 
-Results that don't actually name the artist are dropped before anything
-is paid for them — otherwise every artist with a short common name looks
-enormous. The artist's own channel and their `- Topic` channel are
+The search is for the name in quotes, and only results with the name
+**in the title** (whole words, accents folded) are counted. A mention
+buried in a description or a tag list isn't one — and without this,
+every artist with a short common name looks enormous.
+
+While it searches, it also watches for the artist's **own channel**
+(never their `- Topic` channel) and stores its address. That is where
+the leaderboard links each name. Until a run has seen it, the link is a
+YouTube search for the name, filtered to channels. The artist's own channel and their `- Topic` channel are
 always music by definition. `sampled` is stored next to every count, so
 the ratio of verified to title-guessed is always visible rather than
 implied.
@@ -246,7 +290,7 @@ in October and silent since is not trending, however big October was.
 |---|---|---|
 | `seed` | **on** | `server/trends/seed-artists.json`, just names. Always works, no external dependency. |
 | `library` | **on** | Artists in synced libraries, behind a k-anonymity threshold. |
-| `billboard` | **off** | Opt-in with `--billboard`. |
+| `billboard` | **on** | The Hot 100, read weekly. `--no-billboard` turns it off. |
 
 **On the library source.** The trends list is public, so feeding one
 account's library straight in would slowly publish what that person
@@ -256,10 +300,11 @@ no one to hide among and nothing to leak — a personal install is the
 common case here and shouldn't be crippled to protect a crowd that
 doesn't exist.
 
-**On Billboard.** They publish no API, so this reads the public chart
-page, and it is **off by default on purpose** — their terms are their
-own and enabling it should be a decision made knowingly rather than
-inherited from a default. What it keeps is deliberately minimal: an
+**On Billboard.** They publish no API, so this reads the public Hot 100
+page once a week to learn who is worth looking up. Each song's credit is
+split into its artists ("A Featuring B & C" → A, B, C). Their terms are
+their own, so an operator who'd rather not can switch it off with
+`--no-billboard`. What it keeps is deliberately minimal: an
 artist name and an integer position, which are facts. Nothing else —
 no titles, labels, movement, weeks-on or editorial — is stored or
 served, and the chart is never reproduced or displayed as a chart. The

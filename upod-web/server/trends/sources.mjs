@@ -71,16 +71,14 @@ const BILLBOARD_FURNITURE = new Set([
   "title",
 ]);
 
-export async function billboardArtists({ chart = "artist-100", limit = 50 } = {}) {
+export async function billboardArtists({ chart = "hot-100", limit = 100 } = {}) {
   const html = await fetchText(`https://www.billboard.com/charts/${chart}/`);
-  const headings = [...html.matchAll(/<h3[^>]*id="title-of-a-story"[^>]*>\s*([^<]{1,80}?)\s*<\/h3>/g)].map((m) =>
-    decodeEntities(m[1]).trim()
-  );
+  const names = chart === "artist-100" ? artistChartNames(html) : songChartArtists(html);
 
   const out = [];
   const seen = new Set();
-  for (const text of headings) {
-    const name = text.replace(/\s+/g, " ").trim();
+  for (const raw of names) {
+    const name = raw.replace(/\s+/g, " ").trim();
     if (!name || name.length < 2 || name.length > 60) continue;
     if (BILLBOARD_FURNITURE.has(name.toLowerCase())) continue;
     // Chart furniture is mostly short labels; a stray numeric heading is
@@ -95,12 +93,42 @@ export async function billboardArtists({ chart = "artist-100", limit = 50 } = {}
   return out;
 }
 
-// --- a local list -----------------------------------------------------------
-//
-// The default source, and the one that always works. A plain JSON array
-// of names the operator cares about, which for a personal install is
-// usually the right answer anyway — and it gives the mention counter
-// something to chew on with no external dependency at all.
+// The Artist 100: each row's heading IS the artist.
+export function artistChartNames(html) {
+  return [...html.matchAll(/<h3[^>]*id="title-of-a-story"[^>]*>\s*([^<]{1,80}?)\s*<\/h3>/g)].map((m) => decodeEntities(m[1]).trim());
+}
+
+// A song chart (the Hot 100): each row is a song title in an <h3>, with
+// the credit in the first label <span> after it. Only the credit is
+// used, split into the people in it, in chart order.
+export function songChartArtists(html) {
+  const out = [];
+  const rows = html.split(/o-chart-results-list-row-container/).slice(1);
+  for (const row of rows) {
+    const title = row.search(/<h3[^>]*id="title-of-a-story"/);
+    if (title === -1) continue;
+    const credit = row.slice(title).match(/<\/h3>[\s\S]*?<span[^>]*class="[^"]*\bc-label\b[^"]*"[^>]*>\s*([^<]{1,160}?)\s*<\/span>/);
+    if (credit) out.push(...splitCredit(decodeEntities(credit[1])));
+  }
+  return out;
+}
+
+// "Artist A Featuring Artist B & Artist C" → each of them. Billboard
+// writes the joins as words, which is what makes this safe to split on;
+// a comma only separates names when the credit also has a join word, so
+// "Tyler, The Creator" survives on his own.
+const JOIN = /\s+(?:featuring|feat\.?|ft\.?|with|x|&|and|duet with)\s+/i;
+export function splitCredit(credit) {
+  const text = String(credit || "").replace(/\s+/g, " ").trim();
+  if (!text) return [];
+  if (!JOIN.test(text)) return [text];
+  return text
+    .split(JOIN)
+    .flatMap((part) => part.split(/,\s+/))
+    .map((n) => n.trim())
+    .filter(Boolean);
+}
+
 export async function seedArtists({ path, limit = 100 } = {}) {
   if (!path) return [];
   let raw;

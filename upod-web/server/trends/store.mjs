@@ -63,6 +63,10 @@ export function initTrends(db) {
       note        TEXT
     );
   `);
+  // Added after the first release: the artist's own YouTube channel, once
+  // a search has turned it up. Older databases get the column on start.
+  const cols = db.prepare("PRAGMA table_info(trend_artists)").all().map((c) => c.name);
+  if (!cols.includes("youtube_url")) db.exec("ALTER TABLE trend_artists ADD COLUMN youtube_url TEXT");
 }
 
 // ISO-8601 week, which is the only definition where "week on week"
@@ -114,6 +118,9 @@ export function makeTrendQueries(db) {
       ON CONFLICT (slug) DO UPDATE SET last_seen = excluded.last_seen, sources = excluded.sources
     `),
     artist: db.prepare("SELECT * FROM trend_artists WHERE slug = ?"),
+    // Only ever filled in, never blanked: a week where the channel didn't
+    // turn up in the results says nothing about whether it still exists.
+    setYoutube: db.prepare("UPDATE trend_artists SET youtube_url = ? WHERE slug = ? AND ? IS NOT NULL"),
     allArtists: db.prepare("SELECT * FROM trend_artists ORDER BY last_seen DESC"),
 
     upsertObservation: db.prepare(`
@@ -128,7 +135,7 @@ export function makeTrendQueries(db) {
     weeksFor: db.prepare("SELECT week, mentions FROM trend_observations WHERE slug = ? ORDER BY week DESC LIMIT 20"),
 
     forWeek: db.prepare(`
-      SELECT o.*, a.name
+      SELECT o.*, a.name, a.youtube_url
       FROM trend_observations o JOIN trend_artists a ON a.slug = o.slug
       WHERE o.week = ?
       ORDER BY o.mentions DESC

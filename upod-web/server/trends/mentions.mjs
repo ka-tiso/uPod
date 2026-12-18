@@ -127,14 +127,35 @@ function normalize(text) {
     .trim();
 }
 
-// Does this video actually mention the artist, or did YouTube just
-// return it? A search for "Drake" returns plenty of videos with no Drake
-// in them, and counting those would make every short common name look
-// enormous.
-function actuallyMentions(entry, artist) {
-  const haystack = normalize(`${entry.title || ""} ${entry.channel || entry.uploader || ""} ${entry.description || ""}`);
-  return haystack.includes(normalize(artist));
+// Does this video name the artist in its TITLE? A search for "Drake"
+// returns plenty of videos with no Drake in them, and plenty more that
+// only mention him in a description stuffed with tags. Only a title
+// mention counts: it is what a viewer actually sees, and it is the
+// strongest sign the video is about the artist rather than near them.
+// Matched on whole words, so "Rae" doesn't match "Raekwon".
+export function titleMentions(entry, artist) {
+  const a = normalize(artist);
+  if (!a) return false;
+  return ` ${normalize(entry?.title)} `.includes(` ${a} `);
 }
+
+// The artist's own channel, if this result came from it. "- Topic"
+// channels are YouTube's auto-generated music shelves, not a page
+// anyone would want to land on, so they are skipped in favour of the
+// real one.
+export function ownChannelUrl(entry, artist) {
+  const channel = entry?.channel || entry?.uploader;
+  if (!isOwnChannel(channel, artist)) return null;
+  if (/\btopic$/.test(normalize(channel))) return null;
+  const url = entry.channel_url || entry.uploader_url ||
+    (entry.channel_id ? `https://www.youtube.com/channel/${entry.channel_id}` : null);
+  return url && /^https:\/\/(www\.)?youtube\.com\//.test(url) ? url : null;
+}
+
+// Where an artist's name links to when their own channel hasn't turned
+// up in a search yet: YouTube's search, filtered to channels.
+export const channelSearchUrl = (artist) =>
+  `https://www.youtube.com/results?search_query=${encodeURIComponent(artist)}&sp=EgIQAg%3D%3D`;
 
 // "music" | "talk" — the classification a single result gets.
 //
@@ -171,7 +192,7 @@ export async function countMentions(artist, { bin, sample = 10, width = 20, wind
   let flat = [];
   try {
     flat = parseLines(
-      await run(bin, [searchUrl(artist, sp), "--flat-playlist", "--dump-json", "--no-warnings", "--playlist-end", String(width)])
+      await run(bin, [searchUrl(`"${artist}"`, sp), "--flat-playlist", "--dump-json", "--no-warnings", "--playlist-end", String(width)])
     );
   } catch (err) {
     return { mentions: 0, musicVideos: 0, sampled: 0, error: err.message };
@@ -179,8 +200,10 @@ export async function countMentions(artist, { bin, sample = 10, width = 20, wind
 
   // Drop results that don't name the artist anywhere before paying for
   // extraction on them.
-  const relevant = flat.filter((e) => e?.id && actuallyMentions(e, artist));
-  if (!relevant.length) return { mentions: 0, musicVideos: 0, sampled: 0 };
+  let youtube = null;
+  for (const e of flat) youtube ||= ownChannelUrl(e, artist);
+  const relevant = flat.filter((e) => e?.id && titleMentions(e, artist));
+  if (!relevant.length) return { mentions: 0, musicVideos: 0, sampled: 0, youtube };
 
   // Sample from the top, which is where YouTube puts the most-watched —
   // and the most-watched discussion of an artist is the one that
@@ -200,7 +223,11 @@ export async function countMentions(artist, { bin, sample = 10, width = 20, wind
         { timeoutMs: 180000 }
       )
     );
-    for (const entry of full) if (entry?.id) byId.set(entry.id, entry);
+    for (const entry of full) {
+      if (!entry?.id) continue;
+      byId.set(entry.id, entry);
+      youtube ||= ownChannelUrl(entry, artist);
+    }
   } catch {
     // Extraction failed wholesale; fall through and classify the lot on
     // titles. Less accurate, still better than reporting zero.
@@ -214,7 +241,7 @@ export async function countMentions(artist, { bin, sample = 10, width = 20, wind
     else musicVideos += 1;
   }
 
-  return { mentions, musicVideos, sampled: byId.size };
+  return { mentions, musicVideos, sampled: byId.size, youtube };
 }
 
 // Runs countMentions over many artists with a small amount of
