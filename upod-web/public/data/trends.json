@@ -1,0 +1,70 @@
+{
+  "week": "2026-W51",
+  "artists": [
+    {
+      "name": "Burna Boy",
+      "slug": "burna-boy",
+      "youtube": "https://www.youtube.com/channel/UCEzDdNqNkT-7rSfSGSr1hWg",
+      "youtubeIsChannel": true,
+      "mentions": 9,
+      "musicVideos": 8,
+      "sampled": 10,
+      "weeks": 1,
+      "chartRank": null,
+      "lastWeek": null,
+      "delta": 0,
+      "trend": "new",
+      "score": 112
+    },
+    {
+      "name": "Brenda Lee",
+      "slug": "brenda-lee",
+      "youtube": "https://www.youtube.com/results?search_query=Brenda%20Lee&sp=EgIQAg%3D%3D",
+      "youtubeIsChannel": false,
+      "mentions": 3,
+      "musicVideos": 17,
+      "sampled": 10,
+      "weeks": 1,
+      "chartRank": 2,
+      "lastWeek": null,
+      "delta": 0,
+      "trend": "new",
+      "score": 75
+    },
+    {
+      "name": "Nat \"King\" Cole",
+      "slug": "nat-king-cole",
+      "youtube": "https://www.youtube.com/channel/UCjP351k141Rq881npFWU2-g",
+      "youtubeIsChannel": true,
+      "mentions": 1,
+      "musicVideos": 19,
+      "sampled": 10,
+      "weeks": 1,
+      "chartRank": 3,
+      "lastWeek": null,
+      "delta": 0,
+      "trend": "new",
+      "score": 54
+    },
+    {
+      "name": "Tyla",
+      "slug": "tyla",
+      "youtube": "https://www.youtube.com/channel/UCrmCg8A_FG9A8AoufypIlrQ",
+      "youtubeIsChannel": true,
+      "mentions": 3,
+      "musicVideos": 17,
+      "sampled": 10,
+      "weeks": 1,
+      "chartRank": null,
+      "lastWeek": null,
+      "delta": 0,
+      "trend": "new",
+      "score": 52
+    }
+  ],
+  "lastRun": {
+    "week": "2026-W51",
+    "finishedAt": 1797612715649,
+    "artists": 5
+  }
+}

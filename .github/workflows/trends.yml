@@ -1,12 +1,12 @@
-# The weekly trends run for uPod's Cloudflare API (upod-web/worker).
-# Counts who's being talked about on YouTube and hands the results to the
-# Worker. See upod-web/scripts/trends-job.mjs.
+# The weekly billboard count. Counts who is being talked about on
+# YouTube, writes the result into the site, and commits it back to main —
+# which is what makes Vercel redeploy. See upod-web/scripts/trends-job.mjs.
 #
-# Needs, under Settings › Secrets and variables › Actions:
-#   secret   UPOD_ADMIN_TOKEN   the same value as the Worker's ADMIN_TOKEN
-#   variable UPOD_API_URL       e.g. https://upod-api.<you>.workers.dev
+# Needs no secrets and no variables: there is no server to authenticate
+# to. The only permission it wants is the one to push its own commit.
 #
-# Scheduled runs only fire from the repository's default branch.
+# Scheduled runs only fire from the repository's default branch, which is
+# why this file has to live on main.
 name: Trends
 
 on:
@@ -20,7 +20,7 @@ on:
         required: false
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: trends
@@ -32,17 +32,38 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The history in upod-web/data is committed, so the run needs
+          # the real file rather than a shallow stand-in.
+          ref: main
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Install dependencies
+        # better-sqlite3 is the only one the counting code needs.
+        run: npm ci --omit=dev || npm install --omit=dev
       - name: Fetch yt-dlp
         run: |
           curl -fsSL -o yt-dlp https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux
           chmod +x yt-dlp
           ./yt-dlp --version
-      - name: Count and hand in
+      - name: Count the week
         env:
-          UPOD_API_URL: ${{ vars.UPOD_API_URL }}
-          UPOD_ADMIN_TOKEN: ${{ secrets.UPOD_ADMIN_TOKEN }}
           UPOD_YTDLP: ${{ github.workspace }}/yt-dlp
+        # Exits non-zero without writing anything if every count came back
+        # empty, so a blocked run leaves last week's board up.
         run: node upod-web/scripts/trends-job.mjs ${{ inputs.limit && format('--limit {0}', inputs.limit) || '' }}
+      - name: Commit the new board
+        run: |
+          if git diff --quiet -- upod-web/public/data upod-web/data; then
+            echo "Nothing changed this week."
+            exit 0
+          fi
+          git config user.name "uPod trends bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add upod-web/public/data upod-web/data
+          git commit -m "Trends: the week's board
+
+          Written by .github/workflows/trends.yml. The counts come from
+          yt-dlp over YouTube titles, seeded by the Billboard Hot 100."
+          git push origin HEAD:main

@@ -1,0 +1,42 @@
+{
+  "week": "2026-W51",
+  "suggestions": [
+    {
+      "artist": "Brenda Lee",
+      "text": "Wanna download a Brenda Lee song?",
+      "query": "Get me a Brenda Lee song",
+      "mentions": 3,
+      "weeks": 1,
+      "trend": "new",
+      "chartRank": 2
+    },
+    {
+      "artist": "Nat \"King\" Cole",
+      "text": "Fancy something by Nat \"King\" Cole?",
+      "query": "Get me a Nat \"King\" Cole song",
+      "mentions": 1,
+      "weeks": 1,
+      "trend": "new",
+      "chartRank": 3
+    },
+    {
+      "artist": "Tyla",
+      "text": "Shall I find you a Tyla track?",
+      "query": "Get me a Tyla song",
+      "mentions": 3,
+      "weeks": 1,
+      "trend": "new",
+      "chartRank": null
+    },
+    {
+      "artist": "Burna Boy",
+      "text": "Burna Boy's everywhere this week — want one?",
+      "query": "Get me a Burna Boy song",
+      "mentions": 9,
+      "weeks": 1,
+      "trend": "new",
+      "chartRank": null
+    }
+  ],
+  "hasRun": true
+}

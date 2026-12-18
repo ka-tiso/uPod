@@ -18,5 +18,6 @@ releases/*.zip
 releases/*.tar.gz
 releases/*.tar.xz
 
-# The account server's own state.
-server/data/
+# The billboard's history (upod-web/data/trends.sqlite) is deliberately
+# NOT ignored: it is how streaks survive from one weekly run to the
+# next, now that no server holds it. The weekly job commits it.
