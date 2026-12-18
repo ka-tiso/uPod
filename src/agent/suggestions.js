@@ -26,6 +26,7 @@
 
 import { CapacitorHttp } from "@capacitor/core";
 import { Preferences } from "@capacitor/preferences";
+import { apiUrl, apiOverride, setApiOverride, API_URL_DEFAULT } from "../config/servers";
 
 const BASE_KEY = "upod_web_base";
 const CACHE_KEY = "upod_trend_suggestions";
@@ -48,20 +49,33 @@ export const BUILT_IN = [
 
 // --- where the server is -----------------------------------------------------
 
+// The Agent's chips come from the trends worker, which lives on the
+// account/sync/trends server — VITE_UPOD_API_URL, not the website. The
+// address itself is decided in src/config/servers.js; this stays async
+// because every caller already awaits it.
 export async function getWebBase() {
+  return apiUrl() || null;
+}
+
+// A legacy override, from when this address was typed into Settings by
+// hand under "Agent suggestions". Migrated once, so an install that was
+// pointed at a self-hosted server keeps talking to it; after that the
+// override lives with the other one, under Settings > Server > Advanced.
+export async function migrateLegacyWebBase() {
   try {
     const { value } = await Preferences.get({ key: BASE_KEY });
-    return normalizeBase(value);
+    const legacy = normalizeBase(value);
+    if (!legacy) return;
+    if (!apiOverride() && legacy !== API_URL_DEFAULT) setApiOverride(legacy);
+    await Preferences.remove({ key: BASE_KEY });
   } catch {
-    return null;
+    /* nothing stored, or no storage: the build-time address stands */
   }
 }
 
 export async function setWebBase(url) {
-  const clean = normalizeBase(url);
+  const clean = setApiOverride(url) || null;
   try {
-    if (clean) await Preferences.set({ key: BASE_KEY, value: clean });
-    else await Preferences.remove({ key: BASE_KEY });
     // The old server's suggestions must not survive being pointed at a
     // new one, or at none.
     await Preferences.remove({ key: CACHE_KEY });

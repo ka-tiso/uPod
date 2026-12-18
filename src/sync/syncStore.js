@@ -7,18 +7,25 @@
 import { createApi } from "./api.js";
 import { runSync } from "./engine.js";
 import { loadLedger } from "./device.js";
+import { apiUrl, setApiOverride } from "../config/servers";
 
 const CONFIG_KEY = "upod.sync.config";
-// Where the app looks for its account server unless the person changes
-// it. Set at build time (VITE_UPOD_SERVER), so a self-hosted build can
-// point at its own server without anyone typing an address.
-const DEFAULT_SERVER = import.meta.env?.VITE_UPOD_SERVER || "";
 
 function readConfig() {
+  // The address comes from src/config/servers.js: VITE_UPOD_API_URL, or
+  // the override under Settings > Server > Advanced. Read on every load
+  // rather than captured once, so changing it takes effect at the next
+  // read without a restart.
+  const server = apiUrl();
   try {
-    return { server: DEFAULT_SERVER, ...JSON.parse(localStorage.getItem(CONFIG_KEY) || "{}") };
+    const stored = JSON.parse(localStorage.getItem(CONFIG_KEY) || "{}");
+    // A stored server only wins while it is still the one configured:
+    // signing in writes the address it signed in against, and if the
+    // build later points somewhere else that session is not valid there.
+    return { ...stored, server: stored.server && stored.server === server ? stored.server : server,
+             ...(stored.server && stored.server !== server ? { token: null, email: null, userId: null } : {}) };
   } catch {
-    return { server: DEFAULT_SERVER };
+    return { server };
   }
 }
 
@@ -53,8 +60,12 @@ export const ledgerKey = () => `upod.sync.ledger:${config.server}:${config.userI
 const api = () => createApi({ server: config.server, getToken: () => config.token });
 const deviceName = () => (/Android/.test(navigator.userAgent) ? "uPod for Android" : "uPod");
 
+// Changing the address is changing the override in src/config/servers.js
+// — one truth, whichever screen the change came from. An empty value
+// clears the override and falls back to the build's own address.
 export function setServer(server) {
-  const clean = String(server || "").trim().replace(/\/+$/, "");
+  setApiOverride(server);
+  const clean = apiUrl();
   if (clean === config.server) return;
   // A different server is a different account.
   saveConfig({ server: clean, token: null, email: null, userId: null });
