@@ -68,12 +68,12 @@ const q = makeQueries(db);
 // Shares the account database — one file to back up, one to lose.
 initTrends(db);
 
-// The trends worker. Off unless asked for, because it spends real time
-// in yt-dlp and a server that only serves downloads shouldn't be doing
-// that uninvited. `--trends` runs it in-process on a weekly timer;
-// otherwise the CLI (server/trends/worker.mjs --once) or cron can drive
-// it and this process just reads what it wrote.
-const TRENDS_ENABLED = process.argv.includes("--trends") || process.env.UPOD_TRENDS === "1";
+// The trends worker runs in-process on a weekly schedule. The CLI
+// (server/trends/worker.mjs --once) or cron can still drive it instead.
+// On unless turned off: the weekly run is what keeps the leaderboard
+// current. `--no-trends` (or UPOD_TRENDS=0) is for a server that should
+// only hand out downloads, and for the test suite.
+const TRENDS_ENABLED = !process.argv.includes("--no-trends") && process.env.UPOD_TRENDS !== "0";
 // Creating an account starts a run, so that signing up is all it takes
 // for the Agent to have something to suggest. Two cases want that off:
 // the test suite, which registers accounts constantly and must not
@@ -87,7 +87,7 @@ const TRENDS_CONFIG = loadConfig({
   maxArtists: Number(option("trends-limit", 0)) || undefined,
   concurrency: Number(option("trends-concurrency", 0)) || undefined,
   sources: {
-    billboard: process.argv.includes("--billboard") || process.env.UPOD_BILLBOARD === "1",
+    billboard: !process.argv.includes("--no-billboard") && process.env.UPOD_BILLBOARD !== "0",
   },
 });
 await mkdir(BLOBS, { recursive: true });
@@ -742,7 +742,7 @@ const server = createServer(async (req, res) => {
 // process open on its own.
 setInterval(() => q.pruneSessions.run(now()), 3600_000).unref();
 
-// The trends worker, when asked for with --trends.
+// The trends worker's weekly schedule (off with --no-trends).
 //
 // Checked hourly rather than scheduled weekly, because a weekly timer
 // assumes the process lives a week — and this one gets restarted by
@@ -769,7 +769,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         TRENDS_ENABLED
           ? `on (weekly${TRENDS_CONFIG.sources.billboard ? ", billboard enabled" : ""})`
           : TRENDS_ON_REGISTER
-            ? "runs when an account is created; --trends adds a weekly schedule"
+            ? "off (--no-trends); still runs when an account is created"
             : "off (--no-auto-trends)"
       }`
     );

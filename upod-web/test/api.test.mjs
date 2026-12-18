@@ -49,7 +49,7 @@ const BASE = `http://127.0.0.1:${PORT}`;
 // off a trends run, and these tests register several. Without it the
 // suite would spawn yt-dlp and depend on YouTube being reachable, which
 // is the opposite of what an API test should do.
-const child = spawn(process.execPath, [SERVER, "--port", String(PORT), "--data", dataDir, "--no-auto-trends"], {
+const child = spawn(process.execPath, [SERVER, "--port", String(PORT), "--data", dataDir, "--no-auto-trends", "--no-trends"], {
   stdio: ["ignore", "pipe", "pipe"],
 });
 let serverLog = "";
