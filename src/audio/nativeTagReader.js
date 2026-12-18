@@ -27,6 +27,7 @@ import { Filesystem } from "@capacitor/filesystem";
 import MediaFileReader from "jsmediatags/build2/MediaFileReader";
 import ChunkedFileData from "jsmediatags/build2/ChunkedFileData";
 import jsmediatags from "jsmediatags";
+import { repairTags } from "./mojibake";
 import { parseOggTags, isOggFile, OGG_FIRST_READ_BYTES, OGG_SECOND_READ_BYTES } from "./oggTags";
 
 function base64ToUint8Array(base64) {
@@ -98,15 +99,19 @@ async function readOggTagsNatively({ path, directory, size }) {
 // Resolves to `{}` (rather than rejecting) on any failure, matching
 // metadata.js's existing readTagsFromFile() behaviour for browser File
 // objects, so a single unreadable/corrupt track can't abort a whole scan.
+// Every tag the library scan reads comes through here, which is why the
+// mojibake repair sits at this one point rather than at each screen that
+// shows a name: repaired once, the library cache, Now Playing, search
+// and the media notification all agree without knowing about it.
 export function readNativeTags({ path, directory, size }) {
   if (isOggFile(path)) {
-    return readOggTagsNatively({ path, directory, size }).catch(() => ({}));
+    return readOggTagsNatively({ path, directory, size }).then(repairTags).catch(() => ({}));
   }
   return new Promise((resolve) => {
     new jsmediatags.Reader({ path, directory, size })
       .setFileReader(NativeRangeFileReader)
       .read({
-        onSuccess: (tag) => resolve(tag.tags),
+        onSuccess: (tag) => resolve(repairTags(tag.tags)),
         onError: () => resolve({}),
       });
   });

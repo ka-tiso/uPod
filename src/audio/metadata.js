@@ -5,6 +5,7 @@
 // groups the resulting tracks into albums.
 import jsmediatags from "jsmediatags";
 import { readNativeTags } from "./nativeTagReader";
+import { repairTags } from "./mojibake";
 import { parseOggTags, isOggFile, OGG_FIRST_READ_BYTES, OGG_SECOND_READ_BYTES } from "./oggTags";
 
 // "opus" is here because it is what a "Best available" YouTube download
@@ -94,7 +95,8 @@ async function readTagsFromFile(file) {
 
   return new Promise((resolve) => {
     jsmediatags.read(file, {
-      onSuccess: (tag) => resolve(tag.tags),
+      // Same repair as the native path (nativeTagReader.js).
+      onSuccess: (tag) => resolve(repairTags(tag.tags)),
       onError: () => resolve({}),
     });
   });
