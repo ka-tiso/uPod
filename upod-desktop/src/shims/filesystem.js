@@ -30,7 +30,14 @@ export const Filesystem = {
   // reading gigabytes instead of a few KB of header per track.
   readFile: ({ path, offset, length }) => native().fs.readFile({ path, offset, length }),
 
-  writeFile: ({ path, data, encoding }) => native().fs.writeFile({ path, data, encoding }),
+  // `recursive` is passed on but never needed: the main process creates
+  // the parent directory for every write.
+  writeFile: ({ path, data, encoding, recursive }) => native().fs.writeFile({ path, data, encoding, recursive }),
+
+  // Used by src/sync/device.js to write a restored song chunk by chunk,
+  // which is how a 2 GB account's worth of MP3s gets through a renderer
+  // without holding a whole file in memory.
+  appendFile: ({ path, data, encoding }) => native().fs.appendFile({ path, data, encoding }),
   deleteFile: ({ path }) => native().fs.deleteFile({ path }),
   mkdir: ({ path, recursive }) => native().fs.mkdir({ path, recursive }),
   stat: ({ path }) => native().fs.stat({ path }),

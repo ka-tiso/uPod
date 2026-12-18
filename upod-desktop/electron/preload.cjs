@@ -23,6 +23,7 @@ contextBridge.exposeInMainWorld("upodNative", {
     readFile: (opts) => ipcRenderer.invoke("fs:readFile", opts),
     stat: (opts) => ipcRenderer.invoke("fs:stat", opts),
     writeFile: (opts) => ipcRenderer.invoke("fs:writeFile", opts),
+    appendFile: (opts) => ipcRenderer.invoke("fs:appendFile", opts),
     deleteFile: (opts) => ipcRenderer.invoke("fs:deleteFile", opts),
     mkdir: (opts) => ipcRenderer.invoke("fs:mkdir", opts),
     permissions: () => ipcRenderer.invoke("fs:permissions"),
