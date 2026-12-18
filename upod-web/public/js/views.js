@@ -76,8 +76,17 @@ async function manifest() {
 // A build is only offered if the file is really there. The manifest says
 // what was built; the HEAD says what was uploaded, and those differ more
 // often than anyone would like.
+//
+// Except across origins: the APK is served from a GitHub release, and a
+// cross-origin HEAD to it is refused by the browser (no CORS headers on
+// release assets), which is indistinguishable here from "not uploaded".
+// Checking would therefore hide every download button there is, so an
+// absolute https:// URL is taken on trust and the link is offered. A
+// dead one 404s on click — visible, and far better than a site that
+// claims nothing is built.
 async function present(build) {
   if (!build?.available || !build.file) return false;
+  if (/^https?:\/\//i.test(build.file)) return true;
   try {
     const res = await fetch(build.file, { method: "HEAD", cache: "no-cache" });
     return res.status !== 404 && res.status !== 403;
@@ -213,7 +222,21 @@ export async function billboard(panel) {
     row.appendChild(el("div", "sb-rank ui", String(i + 1)));
 
     const who = el("div", "sb-who");
-    who.appendChild(el("div", null, a.name));
+    // The name is a way through to the artist: /api/trends carries a
+    // `youtube` URL for each, their own channel where one was found
+    // (youtubeIsChannel) and a search for them where it wasn't. Opened
+    // in a new tab — the billboard is a place people read down, not a
+    // place to be navigated away from.
+    if (a.youtube) {
+      const link = el("a", "sb-name-link", a.name);
+      link.href = a.youtube;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.title = a.youtubeIsChannel ? `${a.name} on YouTube` : `Search YouTube for ${a.name}`;
+      who.appendChild(link);
+    } else {
+      who.appendChild(el("div", null, a.name));
+    }
     const tags = el("div", "tags");
     if (a.trend === "new") tags.appendChild(el("span", "sb-tag new ui", "NEW"));
     else if (a.trend === "up") tags.appendChild(el("span", "sb-tag up ui", `+${a.delta}`));
@@ -306,7 +329,11 @@ export async function account(panel) {
       const b = block(host, "Signed in");
       facts(b, [
         ["Account.", who.email],
-        ["Stored.", `${api.humanBytes(who.usedBytes || 0)} of ${api.humanBytes(who.quotaBytes || 0)}`],
+        // quotaBytes is 0 or absent when the account has no limit, which
+        // is now the default — "of 0 B" was the old code's answer to that.
+        ["Stored.", who.quotaBytes
+          ? `${api.humanBytes(who.usedBytes || 0)} of ${api.humanBytes(who.quotaBytes)}`
+          : `${api.humanBytes(who.usedBytes || 0)} · no limit`],
       ]);
       const row = el("div", "btn-row");
       const out = el("button", "btn ui", "Sign out");

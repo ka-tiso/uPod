@@ -19,6 +19,21 @@ import { fileURLToPath } from "node:url";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const RELEASES = join(HERE, "..", "releases");
 
+// Where the files actually live once published.
+//
+// Not next to the site: releases/*.apk is gitignored (a 57 MB binary per
+// commit would bloat the repo permanently), so Vercel deploys a
+// releases/ folder with nothing in it but this manifest, and a
+// site-relative link would 404 for everyone. They go on GitHub
+// Releases, and the manifest points there, absolutely.
+//
+// The tag has to exist with these exact filenames attached. Override
+// either with the environment when cutting a release from elsewhere.
+const RELEASE_REPO = process.env.UPOD_RELEASE_REPO || "ka-tiso/uPod";
+const RELEASE_TAG = process.env.UPOD_RELEASE_TAG || "v1.0.0";
+const downloadUrl = (filename) =>
+  `https://github.com/${RELEASE_REPO}/releases/download/${RELEASE_TAG}/${filename}`;
+
 // How a filename is recognised as a build for a given platform, plus
 // what the page should say when that build isn't there. The notes are
 // the honest state of the project rather than placeholders: the Android
@@ -99,7 +114,7 @@ for (const [key, spec] of Object.entries(PLATFORMS)) {
     ? {
         label: spec.label,
         available: true,
-        file: `/releases/${hit.name}`,
+        file: downloadUrl(hit.name),
         filename: hit.name,
         size: hit.size,
         sizeLabel: human(hit.size),
