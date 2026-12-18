@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>uPod loading screen</title>
-<meta name="claude:search" content="A mockup of the uPod music app's start screen, in the style of an open-world video game's loading screen. A full-bleed illustration of a punk with a music player leaning on a brick wall fills the red background, with the uPod logo and a stacked game-style menu in the empty space. Arrow keys or clicks move through menu items and submenus while a loading bar and tips run along the bottom.">
+<meta name="claude:search" content="A mockup of the uPod download site's start screen, in the style of an open-world video game's loading screen. A full-bleed illustration of a punk with a music player leaning on a brick wall fills the red background, with the uPod logo and a stacked game-style menu in the empty space. Arrow keys or clicks move through menu items and submenus while a loading bar and tips run along the bottom.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Oswald:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--red:#c31e2c;--deep:#5e0e16;--pink:#ec4899;--plum:#5e1d3d;--ink:#fff;--shade:#14060a}
+:root{color-scheme:dark;--scene:#c21d2c;--red:var(--scene);--deep:#5e0e16;--pink:#fff;--plum:#5e1d3d;--ink:#fff;--shade:#14060a}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--red);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow:hidden;user-select:none}
@@ -29,7 +29,7 @@ body{margin:0;background:var(--red);color:var(--ink);font:16px/1.5 Inter,system-
 @keyframes slam{from{opacity:0;transform:rotate(-4deg) scale(1.6)}to{opacity:1;transform:rotate(-4deg) scale(1)}}
 .logo svg{width:clamp(64px,8vw,112px);height:auto;filter:drop-shadow(6px 6px 0 var(--shade))}
 .word{font:clamp(72px,10vw,150px)/.82 Anton,Impact,sans-serif;color:#fff;-webkit-text-stroke:3px var(--shade);paint-order:stroke fill;text-shadow:6px 6px 0 var(--shade),7px 7px 0 var(--shade);letter-spacing:.01em}
-.word b{color:var(--pink);font-weight:400}
+.word b{color:var(--scene);font-weight:400}
 .tag{text-shadow:1px 1px 0 var(--shade);margin:14px 0 0 4px;font:600 clamp(13px,1.1vw,15px)/1 Inter,sans-serif;color:#ffd9de;opacity:.9;transform:rotate(-4deg);transform-origin:left}
 
 /* menu */
@@ -88,7 +88,7 @@ kbd{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 
     <div>
       <div class="logo">
         <svg viewBox="0 0 512 512" aria-hidden="true">
-          <defs><linearGradient id="g" x1="0" y1="0" x2=".62" y2="1"><stop offset="0" stop-color="#EC4899"/><stop offset="1" stop-color="#5E1D3D"/></linearGradient></defs>
+          <defs><linearGradient id="g" x1="0" y1="0" x2=".62" y2="1"><stop offset="0" style="stop-color:var(--scene)"/><stop offset="1" style="stop-color:color-mix(in srgb,var(--scene),#000 45%)"/></linearGradient></defs>
           <rect width="512" height="512" rx="112" fill="url(#g)" stroke="#14060a" stroke-width="18"/>
           <g transform="translate(138 128) scale(0.492)" fill="#fff">
             <ellipse cx="105" cy="90" rx="98" ry="60" transform="rotate(-18 105 90)"/>
@@ -98,7 +98,6 @@ kbd{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 
         </svg>
         <div class="word"><b>u</b>Pod</div>
       </div>
-      <p class="tag">Your music. Your city. Your rules.</p>
     </div>
 
     <nav aria-label="Main menu">
@@ -111,7 +110,7 @@ kbd{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 
     <div class="tip" id="tip" aria-live="polite"></div>
     <div class="load">
       <div class="keys"><span><kbd>↑</kbd><kbd>↓</kbd>Select</span><span><kbd>Enter</kbd>Open</span><span><kbd>Esc</kbd>Back</span></div>
-      <div class="pct" id="pct">Loading library 0%</div>
+      <div class="pct" id="pct">Checking your device 0%</div>
       <div class="track"><i id="fill"></i></div>
     </div>
   </div>
@@ -121,35 +120,35 @@ kbd{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 
 
 <script>
 {
-  // Menu tree. Leaf ids match the app's own screen ids (src/App.jsx setScreen)
-  // so the real version can hand off with ?screen=<id> without changing app code.
+  // Menu tree. Mirrors upod-web/public: the four pages in its nav and the sections inside them.
   const tree = [
-    { label: "Play now", hint: "Pick up where you left off", go: "nowplaying?resume" },
-    { label: "Library", hint: "Songs, albums, artists", kids: [
-      { label: "Songs", go: "library" },
-      { label: "Albums", go: "library#albums" },
-      { label: "Artists", go: "library#artists" },
-      { label: "Playlists", go: "library#playlists" } ] },
-    { label: "Now playing", hint: "What's spinning", go: "nowplaying" },
-    { label: "Studio", hint: "Download, tag, clean up", kids: [
-      { label: "Download audio", go: "studio#download" },
-      { label: "Metadata cleaner", go: "studio#cleaner" },
-      { label: "Review tracks", go: "reviewtracks" } ] },
-    { label: "Instant mix", hint: "One tap, endless mix", go: "instantmix" },
-    { label: "Karaoke", hint: "Lyrics, on cue", go: "karaoke" },
-    { label: "Settings", hint: "Sound, look, account", kids: [
-      { label: "Equalizer", go: "eq" },
-      { label: "Fonts & look", go: "settings#look" },
-      { label: "Account & sync", go: "settings#account" },
-      { label: "Classic mode", go: "classic" } ] },
+    { label: "Download", hint: "Get uPod for this device", kids: [
+      { label: "This device", go: "/#download-card" },
+      { label: "Every version", go: "/#alts" },
+      { label: "What it does", go: "/#what" },
+      { label: "Honest notes", go: "/#notes" } ] },
+    { label: "Installing", hint: "Step by step", kids: [
+      { label: "Android", go: "/install.html#android" },
+      { label: "Windows", go: "/install.html#windows" },
+      { label: "macOS", go: "/install.html#macos" },
+      { label: "Linux", go: "/install.html#linux" },
+      { label: "iPhone & iPad", go: "/install.html#ios" },
+      { label: "From source", go: "/install.html#source" } ] },
+    { label: "Trending", hint: "Who people are talking about", kids: [
+      { label: "This week", go: "/trends.html" },
+      { label: "How it's counted", go: "/trends.html#how" } ] },
+    { label: "Account", hint: "Pick up where you left off", kids: [
+      { label: "Sign in", go: "/account.html#signin" },
+      { label: "Create account", go: "/account.html#register" },
+      { label: "What syncs", go: "/account.html#syncs" } ] },
   ];
 
   const tips = [
-    "Hold a track in the Library to add it to a playlist without leaving the screen.",
-    "Classic mode turns your phone into a click wheel. Spin to scroll, tap the centre to play.",
-    "The Metadata cleaner fixes messy titles and missing covers across your whole library at once.",
-    "Instant mix builds a queue from one song. Start it from any track's menu.",
-    "Karaoke mode pulls synced lyrics and highlights each line as it's sung.",
+    "uPod isn't on the Play Store or the App Store. It's a file you install yourself.",
+    "Your browser will warn you about the APK. That warning shows for every APK ever downloaded.",
+    "Ask the Agent for a track, an album or a playlist. It shows which channel each result came from.",
+    "With an account, your playlists, lyrics and a compressed copy of your library follow you between devices.",
+    "uPod won't call a 128 kbps stream lossless just because it was re-encoded into a bigger file.",
   ];
 
   const $ = id => document.getElementById(id);
@@ -180,7 +179,7 @@ kbd{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 
     t.sel = i;
     const it = t.items[i];
     if (it.kids) { stack.push({ items: it.kids, sel: 0, label: it.label }); render(true); return; }
-    toast(`Would open the app at “${it.go}”`);
+    toast(`Would go to ${it.go}`);
     render(false);
   }
 
@@ -216,7 +215,7 @@ kbd{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 
   const step = () => {
     p = Math.min(100, p + Math.random() * 9);
     $("fill").style.width = p + "%";
-    $("pct").textContent = p < 100 ? `Loading library ${Math.floor(p)}%` : "Ready";
+    $("pct").textContent = p < 100 ? `Checking your device ${Math.floor(p)}%` : "Android 14 · 64-bit · uPod 1.0 · 57.2 MB ready";
     if (p < 100) setTimeout(step, 220);
   };
   step();
