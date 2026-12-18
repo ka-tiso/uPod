@@ -6,6 +6,7 @@
 // @capacitor/preferences because this is hundreds of structured records,
 // not a handful of simple key/value settings.
 import { coverObjectUrlFromBytes } from "./metadata";
+import { repairMojibake } from "./mojibake";
 
 const DB_NAME = "upod-library";
 const DB_VERSION = 5;
@@ -273,12 +274,16 @@ export async function loadLibrary() {
     const records = await promisifyRequest(db.transaction(TRACKS_STORE, "readonly").objectStore(TRACKS_STORE).getAll());
     if (!records || records.length === 0) return null;
 
+    // Repaired on the way out as well as on the way in (see
+    // mojibake.js). A library scanned before that fix existed is sitting
+    // in this cache with the damage baked in, and nobody should have to
+    // rescan 780 tracks to get a name spelled correctly.
     const tracks = records.map((r) => ({
       id: r.id,
-      title: r.title,
-      artist: r.artist,
-      albumArtist: r.albumArtist,
-      album: r.album,
+      title: repairMojibake(r.title),
+      artist: repairMojibake(r.artist),
+      albumArtist: repairMojibake(r.albumArtist),
+      album: repairMojibake(r.album),
       albumKey: r.albumKey,
       hasAlbumTag: r.hasAlbumTag,
       track: r.track,
