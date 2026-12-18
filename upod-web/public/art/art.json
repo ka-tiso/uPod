@@ -1,4 +1,17 @@
 {
-  "_comment": "Background artwork for the menu. Drop images into /art and list them here; paths are from the site root. Order is the order they play in. An empty list is fine - the menu falls back to a generated backdrop.",
-  "art": []
+  "_comment": "Background artwork for the menu, in play order. Each scene names the side of the frame that is empty — where the logo sits so it never lands on a face — and the scene's main colour, which the logo square and the 'u' take. Paths are from the site root.",
+  "art": [
+    { "src": "/art/scenes/1.webp",  "name": "Gym",      "side": "left",  "color": "#b2f5e5" },
+    { "src": "/art/scenes/2.webp",  "name": "Vinyl",    "side": "right", "color": "#df5726" },
+    { "src": "/art/scenes/3.webp",  "name": "Car",      "side": "left",  "color": "#00a2ae" },
+    { "src": "/art/scenes/4.webp",  "name": "Concert",  "side": "right", "color": "#001a57" },
+    { "src": "/art/scenes/5.webp",  "name": "Kitchen",  "side": "left",  "color": "#fbc902" },
+    { "src": "/art/scenes/6.webp",  "name": "Rooftop",  "side": "right", "color": "#dd7090" },
+    { "src": "/art/scenes/7.webp",  "name": "Library",  "side": "left",  "color": "#14461d" },
+    { "src": "/art/scenes/8.webp",  "name": "Runner",   "side": "right", "color": "#fb870a" },
+    { "src": "/art/scenes/9.webp",  "name": "Bus",      "side": "left",  "color": "#faa60c" },
+    { "src": "/art/scenes/10.webp", "name": "Punk",     "side": "right", "color": "#c21d2c" },
+    { "src": "/art/scenes/11.webp", "name": "Club",     "side": "left",  "color": "#6f22ee" },
+    { "src": "/art/scenes/12.webp", "name": "Court",    "side": "right", "color": "#0a78d7" }
+  ]
 }

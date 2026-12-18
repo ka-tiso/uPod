@@ -12,12 +12,18 @@
 //
 // Nothing here builds anything. Drop the artifacts in and re-run.
 import { createHash } from "node:crypto";
-import { readdir, readFile, writeFile, stat } from "node:fs/promises";
+import { readdir, readFile, writeFile, stat, mkdir } from "node:fs/promises";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
+// Artifacts are staged here (gitignored — a 57 MB binary per commit
+// would bloat the repo permanently) …
 const RELEASES = join(HERE, "..", "releases");
+// … and the manifest describing them is written into the site, because
+// that is the part the browser actually fetches. Vercel serves
+// upod-web/public and nothing above it.
+const MANIFEST_OUT = join(HERE, "..", "public", "releases", "manifest.json");
 
 // Where the files actually live once published.
 //
@@ -137,7 +143,8 @@ const manifest = {
   builds,
 };
 
-await writeFile(join(RELEASES, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
+await mkdir(dirname(MANIFEST_OUT), { recursive: true });
+await writeFile(MANIFEST_OUT, `${JSON.stringify(manifest, null, 2)}\n`);
 
 const ready = Object.entries(builds).filter(([, b]) => b.available);
 console.log(`manifest.json written — ${ready.length}/${Object.keys(builds).length} builds present`);

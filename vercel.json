@@ -1,0 +1,59 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "",
+  "buildCommand": "",
+  "outputDirectory": "upod-web/public",
+  "trailingSlash": false,
+  "headers": [
+    {
+      "source": "/data/(.*).json",
+      "headers": [
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/art/scenes/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=604800, immutable"
+        }
+      ]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/account",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/account.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/account/:path*",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/install.html",
+      "destination": "/#install",
+      "permanent": true
+    },
+    {
+      "source": "/trends.html",
+      "destination": "/#billboard",
+      "permanent": true
+    }
+  ]
+}

@@ -53,71 +53,145 @@ export function gate(v) {
 
 const $ = (sel) => document.querySelector(sel);
 
-const state = { v: null, gates: {}, current: null };
+const state = { v: null, gates: {}, current: null, sel: 0 };
 
 function entryFor(id) { return ENTRIES.find((e) => e.id === id); }
 
+// What each entry says under its label, in the main menu.
+const HINTS = {
+  download: "Get uPod for this device",
+  billboard: "Who is being talked about",
+  install: "The one extra step",
+  about: "What it is, and the code",
+};
+
 function buildMenu() {
   const menu = $("#menu");
+  menu.innerHTML = "";
   for (const [i, e] of ENTRIES.entries()) {
     const g = state.gates[e.id] || { locked: false };
+    const li = document.createElement("li");
+    li.setAttribute("role", "none");
     const b = document.createElement("button");
     b.type = "button";
-    b.className = "item ui";
+    b.setAttribute("role", "menuitem");
     b.dataset.id = e.id;
     b.dataset.locked = g.locked ? "1" : "0";
-    b.setAttribute("aria-current", "false");
+    b.setAttribute("aria-current", String(i === state.sel));
     if (g.locked) b.setAttribute("aria-disabled", "true");
-    b.innerHTML =
-      `<span class="idx">${String(i + 1).padStart(2, "0")}</span>` +
-      `<span class="label"></span>` +
-      (g.locked ? `<span class="lock" aria-label="locked">LOCKED</span>` : "");
-    b.querySelector(".label").textContent = e.label;
-    // A locked row still selects — selecting it is how you read why.
-    b.addEventListener("click", () => select(e.id));
-    menu.appendChild(b);
+    b.appendChild(el("span", null, e.label));
+    // A locked entry says so here and explains itself when opened —
+    // hiding it would answer "what can I do here" by not answering.
+    b.appendChild(el("small", null, g.locked ? "LOCKED" : HINTS[e.id] || ""));
+    b.addEventListener("click", () => {
+      state.sel = i;
+      open(e.id);
+    });
+    b.addEventListener("mouseenter", () => {
+      state.sel = i;
+      markSelected();
+    });
+    li.appendChild(b);
+    menu.appendChild(li);
+  }
+  menu.classList.add("enter");
+  setTimeout(() => menu.classList.remove("enter"), 400);
+}
+
+const el = (tag, cls, text) => {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text != null) n.textContent = text;
+  return n;
+};
+
+function markSelected() {
+  for (const [i, b] of [...document.querySelectorAll("#menu button")].entries()) {
+    b.setAttribute("aria-current", String(i === state.sel));
   }
 }
 
-function markCurrent(id) {
-  for (const b of document.querySelectorAll(".item")) {
-    b.setAttribute("aria-current", String(b.dataset.id === id));
-  }
+// The two states this site has: the menu, and one entry open over it.
+function showMenu({ push = true } = {}) {
+  state.current = null;
+  $("#scene").classList.remove("page-mode");
+  $("#menu").hidden = false;
+  $("#sheet").hidden = true;
+  $("#crumb").textContent = "";
+  buildMenu();
+  paintKeys();
+  if (push && location.hash) history.pushState(null, "", location.pathname);
 }
 
-function select(id, { push = true } = {}) {
-  const e = entryFor(id) || ENTRIES[0];
+function open(id, { push = true } = {}) {
+  const e = entryFor(id);
+  if (!e) return showMenu({ push });
   state.current = e.id;
-  markCurrent(e.id);
-  if (push && location.hash.slice(1) !== e.id) {
-    history.pushState(null, "", `#${e.id}`);
-  }
-  const panel = $("#panel");
-  panel.innerHTML = "";
-  // Restart the entry animation on every selection, so switching entries
-  // reads as a move rather than a repaint.
-  panel.style.animation = "none";
-  void panel.offsetWidth;
-  panel.style.animation = "";
+  state.sel = ENTRIES.findIndex((x) => x.id === e.id);
+
+  $("#scene").classList.toggle("wide", e.id === "billboard");
+  $("#scene").classList.add("page-mode");
+  $("#menu").hidden = true;
+  const sheet = $("#sheet");
+  sheet.hidden = false;
+  sheet.innerHTML = "";
+  sheet.scrollTop = 0;
+  $("#crumb").textContent = `Main Menu  ›  ${e.label}`;
+  paintKeys();
+
+  if (push && location.hash.slice(1) !== e.id) history.pushState(null, "", `#${e.id}`);
 
   const g = state.gates[e.id] || { locked: false };
-  if (g.locked) views.locked(panel, e, g, state.v);
-  else e.render(panel, state.v);
+  if (g.locked) views.locked(sheet, e, g, state.v);
+  else e.render(sheet, state.v);
+
+  const back = buttonsRow(sheet);
+  back.textContent = "‹ Back to the menu";
+  back.addEventListener("click", () => showMenu());
+}
+
+function buttonsRow(sheet) {
+  const row = el("div", "btns");
+  const b = el("button", "btn");
+  b.type = "button";
+  row.appendChild(b);
+  sheet.appendChild(row);
+  return b;
+}
+
+function paintKeys() {
+  $("#keys").innerHTML = state.current
+    ? "<span><kbd>Esc</kbd> Back</span>"
+    : "<span><kbd>\u2191</kbd><kbd>\u2193</kbd> Select</span><span><kbd>Enter</kbd> Open</span>";
 }
 
 // Arrow keys move, Enter selects. A menu that only takes a mouse is a
 // nav bar wearing a costume.
 function keys(ev) {
   if (ev.target.matches("input, textarea")) return;
-  const i = ENTRIES.findIndex((e) => e.id === state.current);
+  if (ev.key === "Escape") {
+    if (state.current) {
+      ev.preventDefault();
+      showMenu();
+    }
+    return;
+  }
+  // With an entry open the arrows belong to the sheet's scrollbar.
+  if (state.current) return;
+
   if (ev.key === "ArrowDown" || ev.key === "ArrowRight") {
     ev.preventDefault();
-    select(ENTRIES[(i + 1) % ENTRIES.length].id);
+    state.sel = (state.sel + 1) % ENTRIES.length;
+    markSelected();
   } else if (ev.key === "ArrowUp" || ev.key === "ArrowLeft") {
     ev.preventDefault();
-    select(ENTRIES[(i - 1 + ENTRIES.length) % ENTRIES.length].id);
+    state.sel = (state.sel - 1 + ENTRIES.length) % ENTRIES.length;
+    markSelected();
+  } else if (ev.key === "Enter" || ev.key === " ") {
+    ev.preventDefault();
+    open(ENTRIES[state.sel].id);
   } else if (/^[1-9]$/.test(ev.key) && ENTRIES[Number(ev.key) - 1]) {
-    select(ENTRIES[Number(ev.key) - 1].id);
+    open(ENTRIES[Number(ev.key) - 1].id);
   }
 }
 
@@ -142,17 +216,43 @@ function pretend() {
 }
 
 function paintStatus(v) {
-  const el = $("#status");
-  const text = $("#status-text");
-  const word = verdictWord(v.support);
-  text.textContent = `${deviceName(v)} · ${word}`;
-  el.classList.toggle("live", v.support !== "no");
-  el.title = shortReason(v);
+  $("#status").textContent = `${deviceName(v)} · ${verdictWord(v.support)}`;
+  $("#status").title = shortReason(v);
+  // The bar under the status is the device check finishing, and then
+  // the thing it found. It is not a fake loading bar: it fills once,
+  // when there is actually something to report.
+  $("#fill").style.width = "100%";
+}
+
+// The line bottom-left. Honest, useful, and specific to what the device
+// reading the page is about to run into.
+const TIPS = [
+  ["Expect a warning", "Your browser will warn you about the APK. That warning shows for every APK ever downloaded, including this one."],
+  ["Nothing is uploaded", "uPod reads the music folder on your own device. There is no account and no server to send anything to."],
+  ["Keep the file", "The APK is the whole app. Updating later means installing a newer one over it."],
+  ["The billboard is open", "You can read the board without installing anything at all."],
+];
+
+function startTips() {
+  const host = $("#tip");
+  let i = 0;
+  const paint = () => {
+    const [strong, text] = TIPS[i % TIPS.length];
+    host.innerHTML = "";
+    host.appendChild(el("b", null, strong));
+    host.appendChild(document.createTextNode(text));
+    i += 1;
+  };
+  paint();
+  if (!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+    setInterval(paint, 11000);
+  }
 }
 
 async function boot() {
   // Artwork first and unawaited: the menu must never wait on a picture.
-  startSlideshow($("#stage"));
+  startSlideshow({ scene: $("#scene"), slides: $("#slides"), dots: $("#dots") });
+  startTips();
 
   let v;
   try {
@@ -167,15 +267,28 @@ async function boot() {
   state.gates = gate(v);
 
   paintStatus(v);
-  buildMenu();
 
   const wanted = location.hash.slice(1);
-  select(entryFor(wanted) ? wanted : "download", { push: false });
+  if (entryFor(wanted)) open(wanted, { push: false });
+  else showMenu({ push: false });
 
   window.addEventListener("popstate", () => {
     const id = location.hash.slice(1);
-    select(entryFor(id) ? id : "download", { push: false });
+    if (entryFor(id)) open(id, { push: false });
+    else showMenu({ push: false });
   });
+
+  // The logo is the way back, as it is in the prototype.
+  const logo = $("#logo");
+  const home = () => showMenu();
+  logo.addEventListener("click", home);
+  logo.addEventListener("keydown", (ev) => {
+    if (ev.key === "Enter" || ev.key === " ") {
+      ev.preventDefault();
+      home();
+    }
+  });
+
   document.addEventListener("keydown", keys);
 }
 

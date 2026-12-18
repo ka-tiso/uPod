@@ -1,49 +1,69 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>uPod</title>
-<meta name="description" content="uPod — a music player you install yourself. Android, Windows, macOS, Linux.">
-<meta name="theme-color" content="#07070a">
+<title>uPod — a music player that answers to you</title>
+<meta name="description" content="uPod is a music player you install yourself. Your files, your device, no account and no subscription. Android now, desktop from source.">
+<meta name="theme-color" content="#14060a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Oswald:wght@600;700&family=Inter:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
 
-<!-- Artwork plays behind everything. Filled by js/slideshow.js from
-     /art/art.json; falls back to a moving field of light when there is
-     no art yet, so the menu is never sitting on a flat black page. -->
-<div id="stage" class="empty"></div>
-<div id="scrim"></div>
+<!-- The scene plays full-bleed behind everything. js/slideshow.js fills
+     #slides from /art/art.json and moves data-side to whichever half of
+     the frame is empty; the veil darkens that side so the menu stays
+     readable over any artwork. -->
+<div class="scene" id="scene" data-side="right">
+  <div id="slides"></div>
+  <div class="veil"></div>
 
-<div id="app">
+  <div class="panel" id="panel">
 
-  <div class="masthead">
-    <a class="logo" href="#download">
-      <span class="mark">u</span>
-      <span>
-        <span class="word ui">u<b>Pod</b></span>
-        <span class="tag">IT'S ALL ABOUT YOU</span>
-      </span>
-    </a>
-    <span class="spacer"></span>
-    <div class="status" id="status"><span class="dot"></span><span id="status-text">CHECKING DEVICE</span></div>
+    <!-- The mark: uPod's own note — the beamed pair from the app's
+         NoteMark, beam at the bottom — in a square that wears the
+         scene's colour. Clicking it goes back to the main menu. -->
+    <div class="logo" id="logo" role="button" tabindex="0" title="Back to the main menu">
+      <svg viewBox="0 0 512 512" aria-hidden="true">
+        <defs>
+          <linearGradient id="g" x1="0" y1="0" x2=".62" y2="1">
+            <stop offset="0" style="stop-color:var(--scene)"/>
+            <stop offset="1" style="stop-color:color-mix(in srgb,var(--scene),#000 45%)"/>
+          </linearGradient>
+        </defs>
+        <rect width="512" height="512" rx="112" fill="url(#g)" stroke="#14060a" stroke-width="18"/>
+        <g class="note" transform="translate(138 128) scale(0.492)">
+          <ellipse cx="105" cy="90" rx="98" ry="60" transform="rotate(-18 105 90)"/>
+          <ellipse cx="378" cy="64" rx="92" ry="58" transform="rotate(-18 378 64)"/>
+          <polygon points="40,98 80,82 80,458 40,472"/>
+          <polygon points="306,70 346,54 346,432 306,446"/>
+          <polygon points="40,472 346,432 346,396 40,436"/>
+        </g>
+      </svg>
+      <div class="word" role="heading" aria-level="1"><b>u</b>Pod</div>
+    </div>
+
+    <div class="crumb" id="crumb"></div>
+
+    <!-- Built by js/menu.js: which entries are locked depends on the
+         device reading the page. -->
+    <ul class="menu" id="menu" role="menu"></ul>
+
+    <!-- The content of whichever entry is open. -->
+    <section class="sheet" id="sheet" hidden></section>
   </div>
 
-  <div id="frame">
-    <nav id="menu" aria-label="Main menu">
-      <div class="menu-head ui">Main Menu</div>
-      <!-- rows built by js/menu.js, because which of them are locked
-           depends on the device -->
-    </nav>
-
-    <main id="panel" tabindex="-1"></main>
-  </div>
-
-  <div class="legend ui">
-    <span class="only-key"><kbd>↑ ↓</kbd> Navigate</span>
-    <span class="only-key"><kbd>↵</kbd> Select</span>
-    <span id="legend-hint">Tap a menu entry</span>
+  <div class="bar">
+    <div class="tip" id="tip" aria-live="polite"></div>
+    <div class="load">
+      <div class="dots" id="dots" aria-label="Scenes"></div>
+      <div class="keys" id="keys"></div>
+      <div class="status" id="status">Checking your device</div>
+      <div class="track"><i id="fill"></i></div>
+    </div>
   </div>
 
 </div>
