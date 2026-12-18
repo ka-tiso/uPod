@@ -1415,6 +1415,43 @@ button, input, select, textarea, optgroup {
   color: var(--text-dim);
   line-height: 1.5;
 }
+
+/* The per-song cover picker at the top of Edit track info. A song shows
+   its album's cover unless one is set here, so this row is both the
+   display of which art the song currently carries and the way to opt it
+   out. Opaque fill, never a translucent one: this WebView renders
+   backdrop-filter as a hole that the text behind bleeds through. */
+.edit-cover-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.edit-cover {
+  width: 76px;
+  height: 76px;
+  border-radius: 12px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+}
+
+.edit-cover-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  min-width: 0;
+}
+
+.edit-cover-actions .settings-row-sub {
+  text-transform: none;
+  letter-spacing: normal;
+}
 /* ============================================================
    Metadata edit modal — the missing piece.
    MetadataEditModal.jsx uses these class names, but they only ever

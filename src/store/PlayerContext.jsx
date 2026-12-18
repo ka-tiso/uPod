@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useEffect, useReducer, useRef, useCallback, useMemo } from "react";
 import {
   parseLibrary, groupIntoAlbums, albumIdForTrack, coverObjectUrlFromBytes,
+  albumRepresentativeCovers,
   applyStoredMetadata, METADATA_ORIGIN, isInGeneralPool,
 } from "../audio/metadata";
 import { Capacitor } from "@capacitor/core";
@@ -125,6 +126,15 @@ const TRIPLE_CLICK_WINDOW_MS = 700;
 // (a normalized album title, or "single::<trackId>").
 export function playlistCoverKey(playlistId) {
   return `playlist:${playlistId}`;
+}
+
+// Per-track cover overrides share that map and that IndexedDB store too.
+// This is the "unless the user picks one for this song" escape hatch from
+// the one-album-one-cover rule: an album id is a normalized album title or
+// "single::<trackId>", a playlist is "playlist:<id>", so this prefix can't
+// collide with either. Set from Edit track info (MetadataEditModal).
+export function trackCoverKey(trackId) {
+  return `track:${trackId}`;
 }
 
 // How long a deleted playlist stays recoverable. Deleting a playlist
@@ -271,7 +281,7 @@ function shuffleArray(arr) {
 // the common case where overrides is empty or unrelated to most tracks.
 // Stamps every track with its resolved metadata origin, applying any
 // stored verified/declared fields on top. Runs on the whole library at
-// LOAD_LIBRARY, exactly like applyCoverOverrides — a rescan produces raw
+// LOAD_LIBRARY, exactly like resolveTrackCovers — a rescan produces raw
 // tracks straight from the files, so both have to be reapplied or the
 // user's own data silently disappears on every rescan.
 function applyTrackMetadata(tracks, trackMetadata, trustBaseline) {
@@ -288,6 +298,15 @@ function withoutTracks(state, idSet) {
   if (idSet.size === 0) return state;
   const library = state.library.filter((t) => !idSet.has(t.id));
   if (library.length === state.library.length) return state;
+  // A per-track cover override dies with its track — unlike an album's,
+  // which has to survive the last track being deleted and re-added.
+  // Leaving it would re-apply the old art to whatever reused the id.
+  let coverOverrides = state.coverOverrides;
+  const staleCoverKeys = [...idSet].map(trackCoverKey).filter((k) => k in coverOverrides);
+  if (staleCoverKeys.length) {
+    coverOverrides = { ...coverOverrides };
+    for (const k of staleCoverKeys) delete coverOverrides[k];
+  }
   const playlists = state.playlists.map((p) =>
     p.trackIds.some((id) => idSet.has(id)) ? { ...p, trackIds: p.trackIds.filter((id) => !idSet.has(id)) } : p
   );
@@ -300,6 +319,7 @@ function withoutTracks(state, idSet) {
     ...state,
     library,
     albums: groupIntoAlbums(library),
+    coverOverrides,
     playlists,
     queue,
     queueIndex,
@@ -308,11 +328,29 @@ function withoutTracks(state, idSet) {
   };
 }
 
-function applyCoverOverrides(tracks, overrides) {
-  if (!overrides || Object.keys(overrides).length === 0) return tracks;
+// The single place a track's *displayed* cover is decided, in precedence
+// order:
+//   1. a cover the user picked for this one track (Edit track info)
+//   2. a cover the user picked for the whole album (Album detail)
+//   3. the album's own art — whatever most of its tracks embed — so a
+//      track embedding something else, or nothing at all, still shows the
+//      album's cover (see albumRepresentativeCovers)
+//   4. the track's own embedded art: singles, and exempt albums
+//
+// t.coverBytes is never touched, so the file's real embedded picture stays
+// available for "reset to original". And since every URL this assigns is
+// one some track in the list already holds, running it over the whole
+// library allocates nothing and leaks nothing — which is why every action
+// that can change album membership can afford to re-run it.
+function resolveTrackCovers(tracks, overrides) {
+  const ov = overrides || {};
+  const reps = albumRepresentativeCovers(tracks);
+  if (reps.size === 0 && Object.keys(ov).length === 0) return tracks;
   return tracks.map((t) => {
-    const override = overrides[albumIdForTrack(t)];
-    return override && t.cover !== override ? { ...t, cover: override } : t;
+    const albumId = albumIdForTrack(t);
+    const cover =
+      ov[trackCoverKey(t.id)] || ov[albumId] || reps.get(albumId) || t.cover || null;
+    return cover !== t.cover ? { ...t, cover } : t;
   });
 }
 
@@ -339,7 +377,7 @@ function reducer(state, action) {
       const playable = state.unplayableIds.size
         ? action.tracks.filter((t) => !state.unplayableIds.has(t.id))
         : action.tracks;
-      const library = applyCoverOverrides(
+      const library = resolveTrackCovers(
         applyTrackMetadata(playable, state.trackMetadata, state.trustBaseline),
         state.coverOverrides
       );
@@ -702,7 +740,10 @@ function reducer(state, action) {
     // state — so these only need to re-stamp the library they find.
     case "SET_TRACK_METADATA_STORE": {
       const { trackMetadata, trustBaseline } = action;
-      const library = applyTrackMetadata(state.library, trackMetadata, trustBaseline);
+      const library = resolveTrackCovers(
+        applyTrackMetadata(state.library, trackMetadata, trustBaseline),
+        state.coverOverrides
+      );
       return { ...state, trackMetadata, trustBaseline, library, albums: groupIntoAlbums(library) };
     }
     case "SET_TRACK_METADATA": {
@@ -710,9 +751,13 @@ function reducer(state, action) {
       const trackMetadata = { ...state.trackMetadata };
       if (record) trackMetadata[trackId] = record;
       else delete trackMetadata[trackId];
-      const library = state.library.map((t) =>
+      const stamped = state.library.map((t) =>
         t.id === trackId ? applyStoredMetadata(t, trackMetadata[trackId], state.trustBaseline) : t
       );
+      // Editing the album name moves the track between albums, so its
+      // cover has to be decided again: it leaves one album's shared art
+      // behind and picks up the other's.
+      const library = resolveTrackCovers(stamped, state.coverOverrides);
       return { ...state, trackMetadata, library, albums: groupIntoAlbums(library) };
     }
     // Several records at once. The single-track case above rebuilds the
@@ -721,34 +766,60 @@ function reducer(state, action) {
     // lands on the main thread while the splash is still up.
     case "SET_TRACK_METADATA_BULK": {
       const trackMetadata = { ...state.trackMetadata, ...action.records };
-      const library = state.library.map((t) =>
+      const stamped = state.library.map((t) =>
         action.records[t.id] ? applyStoredMetadata(t, trackMetadata[t.id], state.trustBaseline) : t
       );
+      const library = resolveTrackCovers(stamped, state.coverOverrides);
       return { ...state, trackMetadata, library, albums: groupIntoAlbums(library) };
     }
     case "SET_COVER_OVERRIDES": {
       const coverOverrides = action.overrides;
-      const library = applyCoverOverrides(state.library, coverOverrides);
+      const library = resolveTrackCovers(state.library, coverOverrides);
       return { ...state, coverOverrides, library, albums: groupIntoAlbums(library) };
     }
     case "SET_ALBUM_COVER_OVERRIDE": {
       const { albumId, cover } = action;
       const coverOverrides = { ...state.coverOverrides, [albumId]: cover };
-      const library = state.library.map((t) => (albumIdForTrack(t) === albumId ? { ...t, cover } : t));
+      // Not a blanket rewrite of the album's tracks: a track the user gave
+      // its own cover keeps it, so resolveTrackCovers decides rather than
+      // this case. Scoped to the one album either way.
+      const library = resolveTrackCovers(state.library, coverOverrides);
       return { ...state, coverOverrides, library, albums: groupIntoAlbums(library) };
     }
     case "CLEAR_ALBUM_COVER_OVERRIDE": {
       const { albumId } = action;
       const coverOverrides = { ...state.coverOverrides };
       delete coverOverrides[albumId];
-      // Only the affected album's tracks need their cover recomputed —
-      // regenerating object URLs for the whole library on every unrelated
-      // action would leak blob URLs for no reason.
-      const library = state.library.map((t) => {
+      // Only the affected album's tracks get fresh object URLs off their
+      // own embedded bytes — doing that for the whole library on every
+      // unrelated action would leak blob URLs for no reason. That restores
+      // each track's *own* art, which resolveTrackCovers then collapses
+      // back down to the album's art: "reset to original" means the
+      // album's embedded cover, not a track-by-track free-for-all.
+      const restored = state.library.map((t) => {
         if (albumIdForTrack(t) !== albumId) return t;
         const cover = t.coverBytes ? coverObjectUrlFromBytes(t.coverBytes, t.coverFormat) : null;
         return { ...t, cover };
       });
+      const library = resolveTrackCovers(restored, coverOverrides);
+      return { ...state, coverOverrides, library, albums: groupIntoAlbums(library) };
+    }
+    // One song's own cover, overriding the album's (see trackCoverKey).
+    // The only thing that outranks the one-album-one-cover rule.
+    case "SET_TRACK_COVER_OVERRIDE": {
+      const { trackId, cover } = action;
+      const coverOverrides = { ...state.coverOverrides, [trackCoverKey(trackId)]: cover };
+      const library = resolveTrackCovers(state.library, coverOverrides);
+      return { ...state, coverOverrides, library, albums: groupIntoAlbums(library) };
+    }
+    // Drops back through the normal precedence, which for a track in an
+    // album means the album's cover again — not this file's embedded
+    // picture. Its bytes were never modified, so nothing has to be
+    // regenerated here.
+    case "CLEAR_TRACK_COVER_OVERRIDE": {
+      const coverOverrides = { ...state.coverOverrides };
+      delete coverOverrides[trackCoverKey(action.trackId)];
+      const library = resolveTrackCovers(state.library, coverOverrides);
       return { ...state, coverOverrides, library, albums: groupIntoAlbums(library) };
     }
     // Playlists have no embedded "original" art to fall back to (unlike
@@ -788,12 +859,19 @@ function reducer(state, action) {
     case "ADD_SCANNED_TRACKS": {
       const fresh = action.tracks.filter((t) => !state.unplayableIds.has(t.id));
       const known = new Set(state.library.map((t) => t.id));
-      const added = applyCoverOverrides(
-        applyTrackMetadata(fresh.filter((t) => !known.has(t.id)), state.trackMetadata, state.trustBaseline),
-        state.coverOverrides
+      const added = applyTrackMetadata(
+        fresh.filter((t) => !known.has(t.id)),
+        state.trackMetadata,
+        state.trustBaseline
       );
       if (added.length === 0) return state;
-      const library = [...state.library, ...added];
+      // Covers are resolved over the *merged* library, not over `added`
+      // alone: that's what makes a freshly-downloaded single joining an
+      // album the user already owns take on that album's cover instead of
+      // bringing the single's own artwork in with it. Resolving a whole
+      // album's worth of new tracks works the same way round — they vote
+      // among themselves and agree on one.
+      const library = resolveTrackCovers([...state.library, ...added], state.coverOverrides);
       return { ...state, library, albums: groupIntoAlbums(library) };
     }
     // Merged rather than replaced, because two batches can finish
@@ -834,9 +912,13 @@ function reducer(state, action) {
     // touches state.library's own reviewStatus field; the file on disk is
     // untouched either way, unlike DELETE_TRACK above.
     case "REVIEW_TRACK": {
-      const library = state.library.map((t) =>
+      // Confirming a track makes it visible, and only visible tracks get
+      // a vote on their album's cover — so the album's art is decided
+      // again here, and the newly-visible track picks it up.
+      const reviewed = state.library.map((t) =>
         t.id === action.trackId ? { ...t, reviewStatus: action.decision } : t
       );
+      const library = resolveTrackCovers(reviewed, state.coverOverrides);
       return { ...state, library, albums: groupIntoAlbums(library) };
     }
     // Restores a queue/position saved by a previous session (see
@@ -2505,6 +2587,8 @@ export function PlayerProvider({ children }) {
       dispatch({ type: "DELETE_TRACK", trackId: track.id });
       // Lyrics, established metadata and any unplayable mark go with it.
       forgetTracks([track.id]).catch(() => {});
+      // As does a cover the user had picked for this one track.
+      removePersistedCoverOverride(trackCoverKey(track.id)).catch(() => {});
       // Re-persist the library cache so the deleted track doesn't
       // reappear on next launch without a rescan — playlists persist on
       // their own via the effect that watches state.playlists.
@@ -2565,6 +2649,27 @@ export function PlayerProvider({ children }) {
       dispatch({ type: "CLEAR_ALBUM_COVER_OVERRIDE", albumId });
       removePersistedCoverOverride(albumId).catch((err) => {
         console.warn("Couldn't clear persisted cover override:", err);
+      });
+    },
+    // The per-song escape hatch from the one-album-one-cover rule: this
+    // track, and only this track, shows the picked image, outranking both
+    // its album's shared art and any album-level override. Same
+    // picker/persistence flow as setAlbumCoverOverride; in-app only, the
+    // file's embedded picture is not rewritten.
+    setTrackCoverOverride: (trackId, bytes, format) => {
+      const cover = coverObjectUrlFromBytes(bytes, format);
+      dispatch({ type: "SET_TRACK_COVER_OVERRIDE", trackId, cover });
+      persistCoverOverride(trackCoverKey(trackId), bytes, format).catch((err) => {
+        console.warn("Couldn't persist track cover override:", err);
+      });
+    },
+    // "Use the album's cover" — drops the override, so the track rejoins
+    // its album's shared art rather than falling back to whatever its own
+    // file happens to embed.
+    clearTrackCoverOverride: (trackId) => {
+      dispatch({ type: "CLEAR_TRACK_COVER_OVERRIDE", trackId });
+      removePersistedCoverOverride(trackCoverKey(trackId)).catch((err) => {
+        console.warn("Couldn't clear persisted track cover override:", err);
       });
     },
     // Same picker/persistence flow as setAlbumCoverOverride, keyed by

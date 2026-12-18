@@ -135,6 +135,117 @@ export function albumIdForTrack(t) {
   return t.hasAlbumTag ? (t.albumKey || normalizeKey(t.album)) : `single::${t.id}`;
 }
 
+// --- One album, one cover -------------------------------------------------
+// Every track in an album shows the album's art. Files in the wild
+// disagree about what that is: a track downloaded on its own arrives with
+// the single's artwork, a hand-tagged rip can carry a different scan on
+// one track, and a track added to an album later may embed no picture at
+// all. uPod used to display whatever each file happened to carry, so one
+// album could read as several different ones down its own track list.
+//
+// The album's art is whatever most of its tracks embed (ties go to the
+// earliest track in library order), and every track in the album displays
+// it — including the ones carrying something else, and the ones carrying
+// nothing. A cover the *user* set still wins; that layering lives in
+// resolveTrackCovers (store/PlayerContext.jsx), which is the only thing
+// that should call this.
+//
+// Singles are left alone: a track with no album tag has no album to agree
+// with, so it keeps its own art.
+
+// Albums that keep their per-track art instead of being unified.
+// "Lucky You" is exempt at the user's explicit request — its tracks are
+// meant to look different from each other.
+export const COVER_UNIFY_EXEMPT_ALBUMS = [
+  { album: "lucky you", artist: "nyashinski" },
+];
+
+export function isCoverUnifyExempt(t) {
+  const album = normalizeKey(t.album);
+  if (!album) return false;
+  const artist = normalizeKey(t.albumArtist || t.artist);
+  return COVER_UNIFY_EXEMPT_ALBUMS.some(
+    (e) => e.album === album && (!e.artist || artist.includes(e.artist))
+  );
+}
+
+// Cheap content fingerprint answering "is this the same picture?".
+// Comparing whole byte arrays pairwise across a few hundred tracks is
+// exactly the kind of work that lands on the main thread mid-hydration,
+// where there's already a measured 2.7s to pay for. Format + byte length
+// + eight sampled bytes separates real artwork reliably: two different
+// covers would have to agree on their length *and* every sample to
+// collide, and the cost of being wrong is one album showing a sibling
+// track's art — what already happens today without this.
+function coverFingerprint(t) {
+  const bytes = t.coverBytes;
+  if (!bytes || !bytes.length) return null;
+  let fp = `${t.coverFormat || ""}:${bytes.length}`;
+  const step = Math.max(1, Math.floor(bytes.length / 8));
+  for (let i = 0; i < bytes.length; i += step) fp += `:${bytes[i]}`;
+  return fp;
+}
+
+// albumId -> the cover object URL every track in that album should show.
+// Only ever returns a URL one of the album's own tracks is already
+// holding, so this creates no blob URLs however often it runs — which is
+// what makes it safe to call over the whole library on every action that
+// can change album membership.
+export function albumRepresentativeCovers(tracks) {
+  const byAlbum = new Map();
+  for (const t of tracks) {
+    // No picture to contribute, not part of an album, not shown to the
+    // user yet (so it doesn't get a vote), or deliberately exempt.
+    if (!t.cover || !t.hasAlbumTag) continue;
+    if (!isTrackVisible(t) || isCoverUnifyExempt(t)) continue;
+    const fp = coverFingerprint(t);
+    if (!fp) continue;
+    const albumId = albumIdForTrack(t);
+    let counts = byAlbum.get(albumId);
+    if (!counts) {
+      counts = new Map();
+      byAlbum.set(albumId, counts);
+    }
+    const seen = counts.get(fp);
+    // A track number of 0 means "untagged", which must lose the tie-break
+    // to any real number rather than win it by being smallest.
+    const rank = t.track > 0 ? t.track : Number.MAX_SAFE_INTEGER;
+    if (seen) {
+      seen.count += 1;
+      if (rank < seen.rank) {
+        seen.rank = rank;
+        seen.cover = t.cover;
+      }
+    } else {
+      counts.set(fp, { count: 1, cover: t.cover, rank });
+    }
+  }
+
+  const reps = new Map();
+  for (const [albumId, counts] of byAlbum) {
+    let best = null;
+    for (const entry of counts.values()) {
+      if (!best) {
+        best = entry;
+        continue;
+      }
+      // Most tracks wins. Ties go to the earliest track number, which
+      // matters more than it looks: re-encoding the same picture changes
+      // its bytes, so an album assembled from several sources can have a
+      // *distinct* fingerprint on every single track and no majority at
+      // all. In that case this picks the opening track's art — the one
+      // most likely to be the release's actual front cover, and a stable
+      // answer rather than whatever order the folder walk happened to
+      // return. Strict > / < leaves insertion order as the last resort.
+      if (entry.count > best.count || (entry.count === best.count && entry.rank < best.rank)) {
+        best = entry;
+      }
+    }
+    if (best) reps.set(albumId, best.cover);
+  }
+  return reps;
+}
+
 // Shared shape-building logic between the browser (File-backed) and native
 // (descriptor-backed) parsing paths — everything after tags have been read
 // is identical regardless of where the bytes came from.

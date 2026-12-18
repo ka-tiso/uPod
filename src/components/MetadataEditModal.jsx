@@ -5,18 +5,38 @@
 // now, in the same store the cleaner writes to. It used to change
 // state.library only, so an edit quietly evaporated on the next rescan or
 // relaunch because the values lived nowhere.
-import React, { useState } from "react";
-import { X } from "lucide-react";
-import { usePlayerActions } from "../store/PlayerContext";
+import React, { useRef, useState } from "react";
+import { X, ImagePlus, RotateCcw } from "lucide-react";
+import { usePlayerActions, usePlayerState, trackCoverKey } from "../store/PlayerContext";
+import NoteMark from "./NoteMark";
 import useBackButtonClose from "../utils/useBackButtonClose";
 
 export default function MetadataEditModal({ track, onClose }) {
   useBackButtonClose(onClose);
-  const { declareTrackMetadata } = usePlayerActions();
+  const { declareTrackMetadata, setTrackCoverOverride, clearTrackCoverOverride } = usePlayerActions();
+  const { library, coverOverrides } = usePlayerState();
+  const coverInputRef = useRef(null);
   const [title, setTitle] = useState(track.title);
   const [artist, setArtist] = useState(track.artist);
   const [album, setAlbum] = useState(track.album);
   const [trackNum, setTrackNum] = useState(track.track ? String(track.track) : "");
+
+  // Read live out of the library rather than off the prop: picking a
+  // cover has to show up in this modal straight away, and the prop is the
+  // row's snapshot from when it was tapped.
+  const liveTrack = library.find((t) => t.id === track.id) || track;
+  const hasOwnCover = Boolean(coverOverrides[trackCoverKey(track.id)]);
+
+  // In-app only — like every other edit here, this never rewrites the
+  // file's embedded ID3 picture. Setting one opts this single song out of
+  // its album's shared cover; see resolveTrackCovers in PlayerContext.
+  async function handleCoverFile(e) {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    const buf = await file.arrayBuffer();
+    setTrackCoverOverride(track.id, new Uint8Array(buf), file.type || "image/jpeg");
+  }
 
   function handleSave() {
     declareTrackMetadata(track.id, {
@@ -39,6 +59,37 @@ export default function MetadataEditModal({ track, onClose }) {
         </div>
 
         <div className="edit-form">
+          <div className="edit-cover-row">
+            <div
+              className={`edit-cover ${liveTrack.cover ? "" : "cover-glass"}`}
+              style={liveTrack.cover ? { background: `url(${liveTrack.cover}) center/cover` } : undefined}
+            >
+              {!liveTrack.cover && <NoteMark size={26} style={{ color: "var(--accent-text)" }} />}
+            </div>
+            <div className="edit-cover-actions">
+              <input
+                ref={coverInputRef}
+                type="file"
+                accept="image/*"
+                style={{ display: "none" }}
+                onChange={handleCoverFile}
+              />
+              <button className="pill-btn" onClick={() => coverInputRef.current.click()}>
+                <ImagePlus size={13} /> {hasOwnCover ? "Change cover" : "Cover for this song"}
+              </button>
+              {hasOwnCover && (
+                <button className="pill-btn" onClick={() => clearTrackCoverOverride(track.id)}>
+                  <RotateCcw size={13} /> Use album cover
+                </button>
+              )}
+              <span className="settings-row-sub">
+                {hasOwnCover
+                  ? "This song has its own cover."
+                  : "Showing this album's cover art."}
+              </span>
+            </div>
+          </div>
+
           <label className="edit-field">
             <span>Title</span>
             <input value={title} onChange={(e) => setTitle(e.target.value)} />
