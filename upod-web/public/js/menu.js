@@ -25,8 +25,7 @@ const ENTRIES = [
   { id: "download",  label: "Get uPod",   render: views.download },
   { id: "billboard", label: "Billboard",  render: views.billboard },
   { id: "install",   label: "How to Install", render: views.install },
-  { id: "account",   label: "Account",    render: views.account },
-  { id: "about",     label: "About",      render: views.about },
+  { id: "about",     label: "About & Contribute", render: views.about },
 ];
 
 // Which entries this device is allowed into, and why not.
@@ -37,16 +36,16 @@ const ENTRIES = [
 export function gate(v) {
   const open = { locked: false, why: null };
   if (!v || v.support !== "no") return {
-    download: open, billboard: open, install: open, account: open, about: open,
+    download: open, billboard: open, install: open, about: open,
   };
   const why = shortReason(v);
   const shut = { locked: true, why };
+  // Only the two that put software on a device can be shut. The
+  // billboard and the about page are a scoreboard and a page: locking
+  // them would be locking something that works.
   return {
     download: shut,
     install: shut,
-    // An account only exists to sync a copy of uPod. Without one that
-    // runs, it is an empty box with a password on it.
-    account: { locked: true, why: "An account syncs a copy of uPod. This device cannot run one." },
     billboard: open,
     about: open,
   };

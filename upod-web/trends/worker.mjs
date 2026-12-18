@@ -1,8 +1,8 @@
-// upod-web/server/trends/worker.mjs
+// upod-web/trends/worker.mjs
 // The weekly job, and the thing the Agent screen eventually reads.
 //
-//   node upod-web/server/trends/worker.mjs --once
-//   node upod-web/server/trends/worker.mjs --once --limit 5 --no-billboard
+//   node upod-web/trends/worker.mjs --once
+//   node upod-web/trends/worker.mjs --once --limit 5 --no-billboard
 //
 // Collect candidates → count how often each is talked about in
 // non-music videos this week → store a row per artist per week → rank.

@@ -8,10 +8,10 @@
 // that "keeps appearing week on week" actually means, and the
 // music/not-music classification the whole count rests on.
 import { DatabaseSync } from "node:sqlite";
-import { initTrends, isoWeek, weekBefore, slugify, makeTrendQueries, streakFor } from "../server/trends/store.mjs";
-import { classify, titleMentions, ownChannelUrl, channelSearchUrl } from "../server/trends/mentions.mjs";
-import { splitCredit, songChartArtists } from "../server/trends/sources.mjs";
-import { score, trendsFor, suggestionsFor } from "../server/trends/worker.mjs";
+import { initTrends, isoWeek, weekBefore, slugify, makeTrendQueries, streakFor } from "../trends/store.mjs";
+import { classify, titleMentions, ownChannelUrl, channelSearchUrl } from "../trends/mentions.mjs";
+import { splitCredit, songChartArtists } from "../trends/sources.mjs";
+import { score, trendsFor, suggestionsFor } from "../trends/worker.mjs";
 
 let pass = 0;
 let fail = 0;

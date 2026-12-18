@@ -1,4 +1,4 @@
-// upod-web/server/trends/sources.mjs
+// upod-web/trends/sources.mjs
 // Where the list of artists worth watching comes from.
 //
 // This file only produces *candidates* — names, and a rank if the source

@@ -181,7 +181,7 @@ export function verdict(ua = "", hints = {}) {
           `And the part that matters most, downloading audio with yt-dlp, means running a bundled ` +
           `interpreter, which App Store rules don't allow in any case.`,
         advice:
-          "uPod Desktop runs on a Mac, though, and your library syncs — so an iPhone isn't a dead end for your account, only for the app.",
+          "uPod Desktop runs on a Mac, though, and reads the same music folder — so a Mac in the house is the way in, even if the iPhone isn't.",
       };
 
     case "chromeos":

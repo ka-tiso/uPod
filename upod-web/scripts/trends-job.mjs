@@ -18,8 +18,8 @@
 import { mkdtemp, writeFile, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { openTrendsDatabase } from "../server/trends/store.mjs";
-import { runOnce, trendsFor, suggestionsFor, loadConfig } from "../server/trends/worker.mjs";
+import { openTrendsDatabase } from "../trends/store.mjs";
+import { runOnce, trendsFor, suggestionsFor, loadConfig } from "../trends/worker.mjs";
 
 const API = String(process.env.UPOD_API_URL || "").replace(/\/+$/, "");
 const TOKEN = process.env.UPOD_ADMIN_TOKEN;

@@ -6,7 +6,6 @@
 // something a button cannot.
 
 import { shortReason, verdictWord, deviceName, BUILD_NAME } from "./copy.js";
-import * as api from "./api.js";
 
 const el = (tag, cls, text) => {
   const n = document.createElement(tag);
@@ -58,6 +57,10 @@ function readout(parent, v) {
   parent.appendChild(r);
   return r;
 }
+
+// Where the project lives. Used by About & Contribute, and by the
+// download links, which point at that repo's releases.
+export const REPO_URL = "https://github.com/ka-tiso/uPod";
 
 // --- 01 Get uPod ----------------------------------------------------------
 
@@ -149,9 +152,11 @@ export async function billboard(panel) {
   panel.appendChild(host);
   host.appendChild(el("div", "empty", "Loading the board…"));
 
+  // A file the weekly job commits, not an endpoint: there is no server
+  // behind this site. Same document the app reads for its Agent chips.
   let doc;
   try {
-    const res = await fetch("/api/trends?limit=30", { cache: "no-cache" });
+    const res = await fetch("/data/trends.json", { cache: "no-cache" });
     doc = res.ok ? await res.json() : null;
   } catch {
     doc = null;
@@ -162,7 +167,7 @@ export async function billboard(panel) {
   if (!artists.length) {
     const e = el("div", "empty");
     e.appendChild(el("div", "ui", "NO SCORES YET"));
-    e.appendChild(el("p", null, "The counter runs when the first account is made, then weekly."));
+    e.appendChild(el("p", null, "The count runs every Monday. The first one hasn't landed yet."));
     host.appendChild(e);
     return;
   }
@@ -222,7 +227,7 @@ export async function billboard(panel) {
     row.appendChild(el("div", "sb-rank ui", String(i + 1)));
 
     const who = el("div", "sb-who");
-    // The name is a way through to the artist: /api/trends carries a
+    // The name is a way through to the artist: trends.json carries a
     // `youtube` URL for each, their own channel where one was found
     // (youtubeIsChannel) and a search for them where it wasn't. Opened
     // in a new tab — the billboard is a place people read down, not a
@@ -312,81 +317,6 @@ export function install(panel, v) {
 
 // --- 04 Account --------------------------------------------------------------
 
-export async function account(panel) {
-  head(panel, "Account", "Carries your playlists, lyrics and a compressed copy of your library between devices.");
-
-  const host = el("div");
-  panel.appendChild(host);
-
-  async function paint() {
-    host.innerHTML = "";
-    let who = null;
-    if (api.storedToken()) {
-      try { who = await api.me(); } catch { who = null; }
-    }
-
-    if (who?.email) {
-      const b = block(host, "Signed in");
-      facts(b, [
-        ["Account.", who.email],
-        // quotaBytes is 0 or absent when the account has no limit, which
-        // is now the default — "of 0 B" was the old code's answer to that.
-        ["Stored.", who.quotaBytes
-          ? `${api.humanBytes(who.usedBytes || 0)} of ${api.humanBytes(who.quotaBytes)}`
-          : `${api.humanBytes(who.usedBytes || 0)} · no limit`],
-      ]);
-      const row = el("div", "btn-row");
-      const out = el("button", "btn ui", "Sign out");
-      out.type = "button";
-      out.addEventListener("click", async () => { await api.logout(); paint(); });
-      row.appendChild(out);
-      b.appendChild(row);
-      b.appendChild(el("div", "note", "Syncing from inside the app is not written yet. The account and its storage are."));
-      return;
-    }
-
-    const b = block(host, "Sign in or create one");
-    const mail = el("div", "field");
-    mail.appendChild(el("label", null, "Email"));
-    const mi = el("input"); mi.type = "email"; mi.autocomplete = "email";
-    mail.appendChild(mi);
-    b.appendChild(mail);
-
-    const pass = el("div", "field");
-    pass.appendChild(el("label", null, "Password"));
-    const pi = el("input"); pi.type = "password"; pi.autocomplete = "current-password";
-    pass.appendChild(pi);
-    pass.appendChild(el("div", "hint", "Ten characters or more."));
-    b.appendChild(pass);
-
-    const msg = el("div");
-    b.appendChild(msg);
-
-    const run = async (fn) => {
-      msg.innerHTML = "";
-      try {
-        await fn(mi.value.trim(), pi.value);
-        paint();
-      } catch (err) {
-        msg.appendChild(el("div", "note bad", err?.message || "That did not work."));
-      }
-    };
-
-    const row = el("div", "btn-row");
-    const inBtn = el("button", "btn go ui", "Sign in");
-    inBtn.type = "button";
-    inBtn.addEventListener("click", () => run(api.login));
-    const upBtn = el("button", "btn ui", "Create account");
-    upBtn.type = "button";
-    upBtn.addEventListener("click", () => run(api.register));
-    row.append(inBtn, upBtn);
-    b.appendChild(row);
-    b.appendChild(el("div", "note", "Creating the first account also starts the billboard counter."));
-  }
-
-  paint();
-}
-
 // --- 05 About -----------------------------------------------------------------
 
 export function about(panel) {
@@ -397,19 +327,45 @@ export function about(panel) {
     ["Your files, your device.", "Point it at a folder. It reads tags, artwork and lyrics. Nothing is uploaded."],
     ["It fetches.", "Ask its Agent for a track, an album or a playlist. It shows you the channel before it downloads."],
     ["It tidies up.", "New arrivals get named and given artwork before joining the library."],
-    ["It follows you.", "With an account, playlists and lyrics move between devices."],
+    ["It stays yours.", "No account, no server, nothing watching what you play. The music never leaves the device."],
   ]);
 
   const not = block(panel, "What it is not");
   facts(not, [
     ["Not in any store.", "It is a file you install yourself. That is the whole distribution model."],
     ["Not on iOS.", "iOS cannot install it, and it has no iOS build."],
-    ["Not a subscription.", "There is nothing to pay and no account required to play your own music."],
+    ["Not a subscription.", "There is nothing to pay and nothing to sign up for."],
     ["Not a liar about quality.", "It reports what the source served, not what it re-encoded."],
   ]);
 
   const bb = block(panel, "The billboard");
   bb.appendChild(el("p", null, "A weekly count of which artists people keep talking about in videos that are not music. It feeds the suggestions the Agent opens with."));
+
+  // --- Contribute ---------------------------------------------------------
+  const code = block(panel, "The code");
+  code.appendChild(el("p", null, "uPod is open and the whole of it is on GitHub — the app, the desktop port and this site."));
+  const row = el("div", "btn-row");
+  const gh = el("a", "btn go ui", "ka-tiso/uPod on GitHub");
+  gh.href = REPO_URL;
+  gh.target = "_blank";
+  gh.rel = "noopener noreferrer";
+  row.appendChild(gh);
+  code.appendChild(row);
+
+  const how = block(panel, "Reporting something, or changing it");
+  facts(how, [
+    ["Found a bug?", "Open an issue. What you did, what happened, and which build — the version is on the Download page."],
+    ["Fixed one?", "Fork it, branch from the branch your change belongs to, and open a pull request against that same branch."],
+    ["Not sure where it goes?", "Open an issue first and say what you have in mind. That is cheaper than a pull request against the wrong branch."],
+  ]);
+
+  const branches = block(panel, "Which branch is which");
+  facts(branches, [
+    ["main", "This website, and the weekly billboard count that feeds it."],
+    ["smartphone-mode", "The Android app — React under Capacitor, plus the native Java it needs."],
+    ["desktop-mode", "The same app on the desktop, under Electron, with the native plugins shimmed."],
+  ]);
+  branches.appendChild(el("div", "note", "The two app branches share their source deliberately: a change made for the phone lands on the desktop on the next build. Keep them identical."));
 }
 
 // --- the locked view ------------------------------------------------------------

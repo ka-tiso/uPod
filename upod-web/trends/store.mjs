@@ -1,4 +1,4 @@
-// upod-web/server/trends/store.mjs
+// upod-web/trends/store.mjs
 // Weekly snapshots of who is being talked about.
 //
 // The point of storing by week rather than keeping a running total is

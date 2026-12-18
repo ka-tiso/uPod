@@ -1,4 +1,4 @@
-// upod-web/server/trends/mentions.mjs
+// upod-web/trends/mentions.mjs
 // Counts how often an artist's name turns up this week in YouTube videos
 // that AREN'T music.
 //
