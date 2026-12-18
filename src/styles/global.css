@@ -290,6 +290,13 @@ button, input, select, textarea, optgroup {
 .icon-btn.small { width: 28px; height: 28px; background: transparent; box-shadow: none; }
 .icon-btn:disabled { opacity: 0.35; cursor: default; }
 .only-mobile { display: none; }
+/* On the phone the nav is always a drawer (width 0 until opened — see
+   .native-platform .sidebar), whatever the width. So its button has to
+   be there at every width too: a phone turned sideways is wider than
+   720px, and without this it lost both the drawer and the way to open
+   it. The desktop app docks the nav from 860px and hides the button
+   itself (upod-desktop/src/desktop.css). */
+.upod-root.native-platform .only-mobile { display: flex; }
 .content { flex: 1; overflow-y: auto; padding: 0 20px 100px; }
 .np-screen { display: flex; flex-direction: column; align-items: center; padding-top: 6px; max-width: 380px; margin: 0 auto;
   /* Subpixel-antialiased text on this WebView renders the light theme's
@@ -519,7 +526,7 @@ button, input, select, textarea, optgroup {
 .np-fan-compact .np-fan-row { gap: 4px; }
 .np-fan-compact .np-fan-item { width: 38px; height: 38px; }
 .np-fan-compact .speed-stepper { padding: 2px; gap: 3px; }
-.np-fan-compact .speed-step { padding: 4px 0; font-size: 10px; }
+.np-fan-compact .speed-step { padding: 4px 4px; min-width: 34px; font-size: 10px; }
 
 /* There is deliberately no upward variant. It existed briefly and was a
    functional regression: the space above the ellipsis is the transport
@@ -1003,8 +1010,10 @@ button, input, select, textarea, optgroup {
 .tp-mono .tp-side.tp-active { color: var(--accent-text); border-color: var(--accent); }
 
 @media (max-width: 720px) {
-  .sidebar { position: absolute; top: 0; bottom: 0; left: 0; transform: translateX(-100%); transition: transform .25s ease; z-index: 22; box-shadow: 0 0 40px rgba(0,0,0,0.25); }
-  .sidebar.open { transform: translateX(0); }
+  .sidebar { position: absolute; top: 0; bottom: 0; left: 0; transform: translateX(-100%); transition: transform .25s ease; z-index: 22; }
+  /* The shadow only while open: on a closed drawer it bled 40px into the
+     left edge of every screen. */
+  .sidebar.open { transform: translateX(0); box-shadow: 0 0 40px rgba(0,0,0,0.25); }
   .only-mobile { display: flex; }
   .only-desktop { display: none; }
 }
@@ -1544,7 +1553,10 @@ button, input, select, textarea, optgroup {
 
 .speed-step {
   flex: 1;
-  padding: 6px 0;
+  /* A floor, or the narrowest label ("1x") collapses to a sliver when
+     the strip is shrink-wrapped rather than full width. */
+  min-width: 40px;
+  padding: 6px 6px;
   border: none;
   background: none;
   border-radius: 999px;
@@ -4162,4 +4174,63 @@ button, input, select, textarea, optgroup {
   flex-wrap: wrap;
   gap: 7px;
   padding: 2px;
+}
+
+/* --- Now Playing, phone held sideways -----------------------------------------
+   The cover takes the left of the screen edge to edge and fades into a
+   panel washed with the song's own colour (--accent, picked from the
+   cover by accentColor.js); the usual column of controls sits on the
+   right, in its usual order. Keyed off a short landscape viewport rather
+   than a device check, so a phone, a foldable and a squat desktop window
+   all get it. Scoped to .np-screen: the immersive view is already
+   full-bleed and reuses some of these class names. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .content:has(> .np-screen) { padding-bottom: 12px; }
+  .np-screen {
+    /* Against the space Now Playing actually has, not the window: with the
+       desktop nav docked those differ by 248px. */
+    --np-art: min(44%, 560px);
+    position: relative;
+    max-width: none;
+    margin: 0;
+    min-height: 100%;
+    padding: 8px 8px 8px calc(var(--np-art) + 8px);
+    justify-content: center;
+    align-items: stretch;
+  }
+  /* The wash: transparent over the art, the cover's colour behind the
+     controls. Reaches past .content's side padding to the screen edges. */
+  .np-screen::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -20px;
+    right: -20px;
+    background: linear-gradient(90deg, transparent 18%, color-mix(in srgb, var(--accent) 20%, transparent) 62%);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .np-screen > * { position: relative; z-index: 1; }
+  .np-screen > .np-art {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -20px;
+    width: calc(var(--np-art) + 20px);
+    height: auto;
+    aspect-ratio: auto;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    -webkit-mask-image: linear-gradient(90deg, #000 58%, transparent 100%);
+    mask-image: linear-gradient(90deg, #000 58%, transparent 100%);
+  }
+  .np-screen > .np-art::before { display: none; }
+  .np-screen .np-playing-from { align-items: flex-start; text-align: left; margin-bottom: 4px; }
+  .np-screen .np-playing-from-name { max-width: 100%; }
+  .np-screen .np-meta { margin-top: 0; }
+  .np-screen .np-progress { margin-top: 8px; }
+  .np-screen .np-transport-row { margin-top: 4px; }
+  .np-screen .np-actions { margin-top: 2px; }
 }

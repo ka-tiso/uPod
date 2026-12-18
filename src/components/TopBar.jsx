@@ -11,6 +11,10 @@ const TITLES = {
   playlist: "Playlist",
   karaoke: "Karaoke Mode",
   agent: "Agent",
+  instantmix: "Instant Mix",
+  settings: "Settings",
+  reviewtracks: "Settings",
+  account: "Account",
 };
 
 export default function TopBar({ onMenu, screen }) {

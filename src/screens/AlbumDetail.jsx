@@ -5,11 +5,13 @@ import { usePlayerActions, usePlayerState, FAVORITES_PLAYLIST_ID } from "../stor
 import NoteMark from "../components/NoteMark";
 import useTrackActions from "../components/useTrackActions";
 import BulkActionBar from "../components/BulkActionBar";
+import { getTrackDuration } from "../utils/trackDurations";
 import BulkSelectBox from "../components/BulkSelectBox";
 import useBulkSelect from "../utils/useBulkSelect";
 
 function formatDur(seconds) {
-  if (!seconds || !Number.isFinite(seconds)) return "--:--";
+  // Blank until the song has played once — see utils/trackDurations.js.
+  if (!seconds || !Number.isFinite(seconds)) return "";
   const m = Math.floor(seconds / 60);
   const s = Math.floor(seconds % 60);
   return `${m}:${String(s).padStart(2, "0")}`;
@@ -195,7 +197,7 @@ export default function AlbumDetail({ album: albumProp, onBack }) {
                     </span>
                   )}
                 </span>
-                <span className="track-dur">{formatDur(null)}</span>
+                <span className="track-dur">{formatDur(getTrackDuration(t.id))}</span>
               </button>
               {/* Per-row actions stand down while a selection is in
                   progress, same as the Tracks tab's overflow button —

@@ -486,3 +486,32 @@ body:has(#root .shell .topbar):not(:has(#root .np-immersive-open)) .desktop-help
     display: none;
   }
 }
+
+/* --- Now Playing in a short, wide window ---------------------------------------
+ * global.css lays Now Playing out sideways (cover bleeding in from the
+ * left) for a short landscape viewport — a phone turned sideways. The
+ * rules above are heavier (#root) and would undo it, so in that same
+ * shape they stand down here. */
+@media (orientation: landscape) and (max-height: 560px) {
+  #root .upod-root .np-screen {
+    --np-art: min(44%, 560px);
+    max-width: none;
+    padding-left: calc(var(--np-art) + 8px);
+    padding-top: 8px;
+    align-items: stretch;
+  }
+  #root .upod-root .np-screen .np-art {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -20px;
+    transform: none;
+    width: calc(var(--np-art) + 20px);
+  }
+  #root .upod-root .np-screen .np-transport-row .tp {
+    zoom: 1;
+  }
+  #root .upod-root .np-screen .np-title {
+    font-size: 22px;
+  }
+}

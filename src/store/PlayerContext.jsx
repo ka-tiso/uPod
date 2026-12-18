@@ -1,5 +1,6 @@
 // src/store/PlayerContext.jsx
 // Central player state + real HTML5 Audio playback engine.
+import { rememberTrackDuration } from "../utils/trackDurations";
 import React, { createContext, useContext, useEffect, useReducer, useRef, useCallback, useMemo } from "react";
 import {
   parseLibrary, groupIntoAlbums, albumIdForTrack, coverObjectUrlFromBytes,
@@ -102,6 +103,24 @@ const FOCUS_RELEASE_DELAY_MS = 5000;
 // first paint, cover decoding, and the silent folder walk — since nothing
 // about pre-fetching lyrics is urgent and everything about a launch is.
 const LYRICS_SWEEP_START_DELAY_MS = 6000;
+
+// A cover as a 512px JPEG data: URL, for the media notification (see the
+// setMetadata effect). Null if it can't be read — the notification just
+// goes without.
+async function coverDataUrl(url) {
+  try {
+    const bitmap = await createImageBitmap(await (await fetch(url)).blob());
+    const scale = Math.min(1, 512 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close?.();
+    return canvas.toDataURL("image/jpeg", 0.85);
+  } catch {
+    return null;
+  }
+}
 
 export const FAVORITES_PLAYLIST_ID = "pl-favorites";
 export const SPEED_STEPS = [0.5, 0.75, 1.0, 1.25, 1.5];
@@ -1286,6 +1305,7 @@ export function PlayerProvider({ children }) {
       // Something decoded, so whatever run of bad files preceded it is over.
       badFileRunRef.current = 0;
       dispatch({ type: "SET_DURATION", duration: audio.duration || 0 });
+      rememberTrackDuration(currentTrackRef.current?.id, audio.duration);
       if (pendingSeekRef.current != null) {
         audio.currentTime = pendingSeekRef.current;
         pendingSeekRef.current = null;
@@ -1476,19 +1496,24 @@ export function PlayerProvider({ children }) {
   useEffect(() => {
     const track = state.queue[state.queueIndex];
     if (!track) return;
-    MediaSession.setMetadata({
-      title: track.title,
-      artist: track.artist,
-      album: track.album,
-      // track.cover is always a blob: object URL in this app (see
-      // coverObjectUrlFromBytes in audio/metadata.js) — the plugin's
-      // native side can only fetch http(s):/data: URLs, not blob:, so
-      // lock-screen/notification artwork won't actually render from this
-      // until covers are exposed some other way. Known limitation, not
-      // addressed here — title/artist/album and the controls themselves
-      // are unaffected.
-      artwork: track.cover ? [{ src: track.cover, sizes: "512x512", type: "image/jpeg" }] : [],
-    }).catch(() => {});
+    const meta = { title: track.title, artist: track.artist, album: track.album };
+    // Text first, so the notification updates at once…
+    MediaSession.setMetadata({ ...meta, artwork: [] }).catch(() => {});
+    // …then the cover. track.cover is a blob: URL (coverObjectUrlFromBytes
+    // in audio/metadata.js), which the plugin's native side can't open —
+    // it reads http(s): and data: only. So the cover is redrawn small and
+    // handed over as a data: URL. With real artwork, Android also takes
+    // the notification's colour from it.
+    let cancelled = false;
+    if (track.cover) {
+      coverDataUrl(track.cover).then((src) => {
+        if (cancelled || !src) return;
+        MediaSession.setMetadata({ ...meta, artwork: [{ src, sizes: "512x512", type: "image/jpeg" }] }).catch(() => {});
+      });
+    }
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentTrackId]);
 
