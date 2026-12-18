@@ -30,7 +30,6 @@ export default defineConfig({
       "@capacitor/preferences": path.resolve(here, "src/shims/preferences.js"),
       "@capacitor/app": path.resolve(here, "src/shims/app.js"),
       "@capacitor/haptics": path.resolve(here, "src/shims/haptics.js"),
-      "@capacitor/network": path.resolve(here, "src/shims/network.js"),
       "@capacitor/splash-screen": path.resolve(here, "src/shims/splash-screen.js"),
       "@capgo/capacitor-media-session": path.resolve(here, "src/shims/media-session.js"),
       "@app": APP_SRC,

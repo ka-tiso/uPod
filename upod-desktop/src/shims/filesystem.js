@@ -34,9 +34,11 @@ export const Filesystem = {
   // the parent directory for every write.
   writeFile: ({ path, data, encoding, recursive }) => native().fs.writeFile({ path, data, encoding, recursive }),
 
-  // Used by src/sync/device.js to write a restored song chunk by chunk,
-  // which is how a 2 GB account's worth of MP3s gets through a renderer
-  // without holding a whole file in memory.
+  // Completes the @capacitor/filesystem surface: the Android plugin has
+  // appendFile, so the shim claiming to stand in for it should too.
+  // Nothing in the app calls it today — the sync engine that did has
+  // gone — but a shim that silently lacks a method its contract
+  // promises is a bug waiting to be rediscovered.
   appendFile: ({ path, data, encoding }) => native().fs.appendFile({ path, data, encoding }),
   deleteFile: ({ path }) => native().fs.deleteFile({ path }),
   mkdir: ({ path, recursive }) => native().fs.mkdir({ path, recursive }),

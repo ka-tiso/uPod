@@ -396,10 +396,9 @@ ipcMain.handle("fs:writeFile", async (_e, { path: p, data, encoding }) => {
   return { uri: `file://${full}` };
 });
 
-// Appending, for sync. A restored song arrives in 3 MB chunks (CHUNK in
-// src/sync/device.js): the first is a writeFile, every one after it an
-// append. Without this the shim silently lost everything after the first
-// chunk, so a restored track over 3 MB was a truncated file.
+// Appending. Here so the Filesystem shim can honour the whole
+// @capacitor/filesystem contract rather than most of it; writing a large
+// file in chunks is what it is for. No caller in the app today.
 ipcMain.handle("fs:appendFile", async (_e, { path: p, data, encoding }) => {
   const full = resolveUnderRoot(p);
   await fs.mkdir(path.dirname(full), { recursive: true });
