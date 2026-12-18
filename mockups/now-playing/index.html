@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>uPod app: now playing and notifications</title>
+<meta name="claude:search" content="A sign-off mockup for the uPod music player app: a landscape Now Playing screen with the cover art fading into a panel filled with the cover's colour, plus the Android media notification, the download notification, the status bar icon and an in-app playing capsule, all tinted from the current cover. Switch tracks to see the colours follow each cover.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b0b0d;--ink:#f2f2f5;--dim:#9a9aa8;--line:#26262f;
+  --c:#8a2430;--c-deep:#3a0c12;--c-light:#ffd3d8;--c-mid:#c8505c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1180px;margin:0 auto;padding:28px clamp(16px,4vw,40px) 60px}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.05;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:24px;line-height:1.15;margin:0 0 6px;letter-spacing:-.01em}
+p{margin:0 0 12px;max-width:68ch;color:#c9c9d2}
+.lede{font-size:17px;color:var(--ink)}
+section{padding:36px 0;border-top:1px solid var(--line)}
+section:first-of-type{border-top:0;padding-top:12px}
+.sample{font-size:13px;color:var(--dim)}
+button{font:inherit}
+svg.i{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+svg.f{fill:currentColor;stroke:none}
+
+/* track picker */
+.picker{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 0}
+.picker button{all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;padding:6px 14px 6px 6px;border-radius:999px;background:#17171d;min-height:44px}
+.picker img{width:36px;height:36px;border-radius:50%;object-fit:cover}
+.picker button[aria-pressed=true]{background:var(--c);color:#fff}
+.picker button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.picker b{font-weight:600;font-size:14px}
+
+/* ---------- landscape now playing ---------- */
+.land{container-type:inline-size;max-width:980px;margin:24px auto 0;padding:1.4%;background:#000;border-radius:5.6% / 12%}
+.np{position:relative;aspect-ratio:844/390;border-radius:4.6% / 10%;overflow:hidden;background:var(--c);transition:background .8s ease;color:var(--c-light)}
+.np .cover{position:absolute;inset:0 auto 0 0;width:52%;height:100%;object-fit:cover;
+  -webkit-mask-image:linear-gradient(90deg,#000 55%,transparent 98%);mask-image:linear-gradient(90deg,#000 55%,transparent 98%)}
+.np .tint{position:absolute;inset:0;background:linear-gradient(90deg,transparent 30%,color-mix(in srgb,var(--c),#000 12%) 75%);pointer-events:none}
+.sb{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:2.4cqw 5.4cqw 0;font:600 2cqw/1 Inter,sans-serif;color:#fff;z-index:2}
+.sb .icons{display:flex;gap:1.1cqw;align-items:center}
+.sb svg{width:2.3cqw;height:2.3cqw}
+.ctl{position:absolute;top:0;bottom:0;left:52%;right:5%;display:flex;flex-direction:column;justify-content:center;gap:3.6cqw;z-index:2}
+.np .t{text-align:center}
+.np .t b{display:block;font:700 2.9cqw/1.2 Inter,sans-serif;color:#fff}
+.np .t span{font:500 2.5cqw/1.3 Inter,sans-serif;color:var(--c-light)}
+.row{display:flex;align-items:center;justify-content:space-between}
+.glass{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:3.4cqw;height:6.6cqw;min-width:6.6cqw;border-radius:999px;
+  background:color-mix(in srgb,#fff,transparent 86%);box-shadow:inset 0 0 0 .18cqw color-mix(in srgb,var(--c-light),transparent 55%);color:var(--c-light);font-size:2.9cqw}
+.glass.pill{padding:0 3.4cqw}
+.glass span{display:inline-flex}
+.glass:focus-visible,.tp button:focus-visible{outline:.3cqw solid #fff;outline-offset:.4cqw}
+.glass [aria-pressed=true],.glass.on{color:#fff}
+.prog{display:grid;gap:1.2cqw}
+.bar{height:.75cqw;border-radius:9px;background:color-mix(in srgb,var(--c-light),transparent 75%);overflow:hidden;cursor:pointer}
+.bar i{display:block;height:100%;width:30%;background:var(--c-light);border-radius:9px}
+.times{display:flex;justify-content:space-between;font:500 1.75cqw/1 Inter,sans-serif;color:color-mix(in srgb,var(--c-light),transparent 25%);font-variant-numeric:tabular-nums}
+.times .fmt{display:inline-flex;gap:.6cqw;align-items:center;font-weight:600}
+.tp{display:flex;align-items:center;justify-content:space-between;padding:0 .6cqw}
+.tp button{all:unset;cursor:pointer;color:var(--c-light);display:grid;place-items:center;width:6.6cqw;height:6.6cqw;font-size:3.2cqw}
+.tp .skip{font-size:4.6cqw}
+.tp .play{font-size:6.4cqw;color:#fff}
+
+/* ---------- phones (portrait) ---------- */
+.trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:24px;margin-top:22px}
+.fig{display:grid;gap:10px;justify-items:center}
+.fig figcaption{font-size:14px;color:var(--dim);text-align:center;max-width:300px}
+.fig figcaption b{color:var(--ink);display:block;font-size:15px}
+.phone{width:min(300px,100%);aspect-ratio:300/620;background:#000;border-radius:38px;padding:8px;box-shadow:0 0 0 2px #2a2a33}
+.scr{position:relative;height:100%;border-radius:31px;overflow:hidden;background:#101014}
+.psb{display:flex;justify-content:space-between;align-items:center;padding:12px 20px 6px;font:600 12px/1 Inter,sans-serif;color:#fff}
+.psb .l,.psb .r{display:flex;gap:6px;align-items:center}
+.psb svg{width:13px;height:13px}
+.note-ic{width:13px;height:13px}
+
+/* shade */
+.shade{background:linear-gradient(#26262d,#18181d);height:100%}
+.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;padding:14px 14px 8px}
+.tiles span{height:52px;border-radius:18px;background:#2f2f37;display:flex;align-items:center;padding:0 12px;font-size:12px;color:#ccc;gap:8px}
+.tiles span:nth-child(1){background:#c9d7ff;color:#1a2240}
+.tiles svg{width:16px;height:16px}
+
+.media{margin:8px 12px;border-radius:24px;overflow:hidden;position:relative;padding:14px;min-height:178px;color:#fff;display:grid;gap:8px;align-content:start}
+.media.today{background:#2c2c34}
+.media.new{background:var(--c);transition:background .8s}
+.media.new img{position:absolute;right:0;top:0;height:100%;width:62%;object-fit:cover;-webkit-mask-image:linear-gradient(270deg,#000 30%,transparent);mask-image:linear-gradient(270deg,#000 30%,transparent);opacity:.95}
+.media .app{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;position:relative}
+.media .app .dot{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#fff;color:#2c2c34}
+.media.new .app .dot{color:var(--c)}
+.media .app .dot svg{width:13px;height:13px}
+.media .ttl{position:relative;max-width:62%}
+.media .ttl b{display:block;font-size:16px;line-height:1.2}
+.media .ttl span{font-size:13px;color:#ddd}
+.media.new .ttl span{color:var(--c-light)}
+.media .mctl{position:relative;display:flex;align-items:center;gap:14px;margin-top:6px}
+.media .mctl .pp{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:#fff;color:#2c2c34;font-size:20px}
+.media.new .mctl .pp{color:var(--c)}
+.media .mctl svg{font-size:20px}
+.media .sk{position:relative;height:4px;border-radius:4px;background:rgba(255,255,255,.3);margin-top:4px}
+.media .sk i{display:block;height:100%;width:38%;background:#fff;border-radius:4px}
+.media .placeholder{position:absolute;right:14px;top:14px;width:64px;height:64px;border-radius:12px;background:#3a3a44;display:grid;place-items:center;color:#777}
+.media .placeholder svg{width:26px;height:26px}
+
+.dl{margin:8px 12px;border-radius:20px;background:#2c2c34;padding:14px;display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center;color:#fff}
+.dl .dot{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#888;color:#2c2c34}
+.dl.new .dot{background:var(--c);color:#fff}
+.dl .dot svg{width:13px;height:13px}
+.dl .a{font-size:12px;font-weight:600}
+.dl .b{grid-column:1/-1;font-size:14px}
+.dl .b small{display:block;color:#bbb;font-size:12.5px}
+.dl .pg{grid-column:1/-1;height:4px;border-radius:4px;background:rgba(255,255,255,.2);margin-top:6px}
+.dl .pg i{display:block;height:100%;width:44%;background:#ccc;border-radius:4px}
+.dl.new .pg i{background:var(--c-mid)}
+.dl.new{background:color-mix(in srgb,var(--c),#1c1c22 78%)}
+.dl .cv{width:40px;height:40px;border-radius:8px;object-fit:cover;justify-self:end;grid-row:1/3;grid-column:2}
+
+/* in-app library with the capsule */
+.app-scr{background:#0e0e12;height:100%;display:flex;flex-direction:column}
+.app-scr .hd{padding:10px 18px 8px;font-size:22px;font-weight:700}
+.app-scr .lst{flex:1;padding:0 12px;display:grid;gap:4px;align-content:start}
+.app-scr .it{display:grid;grid-template-columns:42px 1fr;gap:10px;align-items:center;padding:6px;border-radius:10px}
+.app-scr .it i{width:42px;height:42px;border-radius:8px;background:#22222a}
+.app-scr .it b{display:block;font-size:13.5px;font-weight:600}
+.app-scr .it span{font-size:12px;color:#888}
+.cap{position:absolute;left:12px;right:12px;bottom:14px;height:64px;border-radius:22px;display:grid;grid-template-columns:48px 1fr auto auto;gap:10px;align-items:center;padding:8px 10px 8px 8px;
+  background:color-mix(in srgb,var(--c),#000 20%);box-shadow:0 10px 30px color-mix(in srgb,var(--c),transparent 40%),inset 0 0 0 1px color-mix(in srgb,var(--c-light),transparent 75%);transition:background .8s,box-shadow .8s;overflow:hidden}
+.cap img{width:48px;height:48px;border-radius:14px;object-fit:cover}
+.cap b{display:block;font-size:14px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cap span{font-size:12px;color:var(--c-light);white-space:nowrap}
+.cap .pp{all:unset;cursor:pointer;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--c-light);color:var(--c-deep);font-size:18px}
+.cap .pg{position:absolute;left:0;bottom:0;height:3px;width:38%;background:var(--c-light)}
+.eq{display:flex;gap:3px;align-items:end;height:20px}
+.eq i{width:3.5px;background:var(--c-light);border-radius:2px;animation:eq 1s ease-in-out infinite;height:40%}
+.eq i:nth-child(2){animation-delay:-.4s}.eq i:nth-child(3){animation-delay:-.7s}.eq i:nth-child(4){animation-delay:-.2s}
+.paused .eq i{animation-play-state:paused}
+@keyframes eq{0%,100%{height:30%}50%{height:100%}}
+.sbar-ic{display:inline-flex;align-items:center;gap:3px}
+.sbar-ic .eqs{display:flex;gap:1.5px;align-items:end;height:10px}
+.sbar-ic .eqs i{width:2px;background:#fff;animation:eq 1s ease-in-out infinite;height:40%}
+.sbar-ic .eqs i:nth-child(2){animation-delay:-.5s}.sbar-ic .eqs i:nth-child(3){animation-delay:-.25s}
+.paused .sbar-ic .eqs i{animation-play-state:paused}
+
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:22px}
+.notes div{background:#141418;padding:16px;border-radius:14px}
+.notes b{display:block;margin-bottom:4px}
+.notes p{font-size:14.5px;margin:0}
+code{overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <section>
+    <h1>Now playing, notifications and indicators</h1>
+    <p class="lede">Everything on this page takes its colour from the cover of the song that's playing. Pick a track below and watch the colours change.</p>
+    <div class="picker" id="picker"></div>
+    <p class="sample" style="margin-top:10px">Sample tracks with made-up names. The covers are cut from your loading-screen art.</p>
+  </section>
+
+  <section>
+    <h2>Now playing, phone held sideways</h2>
+    <p>The cover fills the left half and fades into a panel of its own colour. The buttons are the ones Now Playing already has: lyrics, save, karaoke, more, queue, equaliser, repeat and shuffle. The audio format sits under the progress bar.</p>
+    <div class="land"><div class="np" id="np">
+      <img class="cover" id="np-cover" alt="">
+      <div class="tint"></div>
+      <div class="sb"><span>9:41</span><span class="icons" id="sb-icons"></span></div>
+      <div class="ctl">
+        <div class="t"><b id="np-title"></b><span id="np-artist"></span></div>
+        <div class="row">
+          <button class="glass" aria-label="Lyrics" data-ic="lyrics"></button>
+          <span class="glass pill">
+            <span role="button" tabindex="0" aria-label="Save to favourites" data-ic="bookmark" id="fav"></span>
+            <span role="button" tabindex="0" aria-label="Karaoke" data-ic="mic"></span>
+            <span role="button" tabindex="0" aria-label="More" data-ic="more"></span>
+          </span>
+          <button class="glass" aria-label="Queue" data-ic="queue"></button>
+        </div>
+        <div class="prog">
+          <div class="bar" id="np-bar"><i id="np-fill"></i></div>
+          <div class="times"><span id="np-pos">0:50</span><span class="fmt" id="np-fmt"></span><span id="np-dur"></span></div>
+        </div>
+        <div class="tp">
+          <button aria-label="Equaliser" data-ic="eq"></button>
+          <button class="skip" aria-label="Previous" data-ic="prev" id="prev"></button>
+          <button class="play" aria-label="Pause" data-ic="pause" id="play"></button>
+          <button class="skip" aria-label="Next" data-ic="next" id="next"></button>
+          <button aria-label="Repeat" data-ic="repeat"></button>
+        </div>
+      </div>
+    </div></div>
+  </section>
+
+  <section>
+    <h2>The media notification</h2>
+    <p>Today the notification shows no cover. The app hands Android a <code>blob:</code> address for the artwork, and Android can't open those, so it falls back to a plain grey card. Android colours this card from the artwork, so once it receives a real image the card fills with the cover's colour.</p>
+    <div class="trio">
+      <figure class="fig"><div class="phone"><div class="scr shade">
+        <div class="psb"><span class="l">9:41</span><span class="r" data-sb></span></div>
+        <div class="tiles" data-tiles></div>
+        <div class="media today">
+          <div class="app"><span class="dot" data-ic="note"></span>uPod</div>
+          <div class="ttl"><b data-title></b><span data-artist></span></div>
+          <span class="placeholder" data-ic="music"></span>
+          <div class="sk"><i></i></div>
+          <div class="mctl"><span data-ic="prev"></span><span class="pp" data-ic="pause"></span><span data-ic="next"></span></div>
+        </div>
+      </div></div><figcaption><b>Today</b>No artwork reaches Android, so the card stays grey.</figcaption></figure>
+
+      <figure class="fig"><div class="phone"><div class="scr shade">
+        <div class="psb"><span class="l">9:41</span><span class="r" data-sb></span></div>
+        <div class="tiles" data-tiles></div>
+        <div class="media new">
+          <img data-cover alt="">
+          <div class="app"><span class="dot" data-ic="note"></span>uPod</div>
+          <div class="ttl"><b data-title></b><span data-artist></span></div>
+          <div class="sk"><i></i></div>
+          <div class="mctl"><span data-ic="prev"></span><span class="pp" data-ic="pause" data-pp></span><span data-ic="next"></span></div>
+        </div>
+      </div></div><figcaption><b>Proposed</b>The cover is sent as a real image, and the card takes its colour.</figcaption></figure>
+
+      <figure class="fig"><div class="phone"><div class="scr shade">
+        <div class="psb"><span class="l">9:41</span><span class="r" data-sb></span></div>
+        <div class="dl">
+          <span class="dot" data-ic="download"></span><span class="a">uPod · Downloading</span>
+          <span class="b">2 of 5 · <span data-title></span><small>3.1 MB of 7.0 MB</small></span>
+          <span class="pg"><i></i></span>
+        </div>
+        <div class="dl new">
+          <span class="dot" data-ic="note"></span><span class="a">uPod · Downloading</span>
+          <span class="b">2 of 5 · <span data-title></span><small>3.1 MB of 7.0 MB</small></span>
+          <span class="pg"><i></i></span>
+        </div>
+      </div></div><figcaption><b>Download notification, today (top) and proposed</b>The uPod note replaces Android's stock download arrow, and the bar takes the colour of the song being downloaded.</figcaption></figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>Playing in the background</h2>
+    <p>Outside the app, a small uPod note with three moving bars sits in the status bar. Android only allows white status bar icons, so the colour goes into the notification above. Inside the app, the playing bar becomes a capsule in the cover's colour with live level bars, and a tap opens Now Playing.</p>
+    <div class="trio">
+      <figure class="fig"><div class="phone"><div class="scr app-scr" id="bgphone">
+        <div class="psb"><span class="l">9:41 <span class="sbar-ic"><span data-ic="note" class="note-ic"></span><span class="eqs"><i></i><i></i><i></i></span></span></span><span class="r" data-sb></span></div>
+        <div class="hd">Library</div>
+        <div class="lst" id="lst"></div>
+        <div class="cap" id="cap">
+          <img data-cover alt="">
+          <div><b data-title></b><span data-artist></span></div>
+          <div class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+          <button class="pp" aria-label="Pause" data-ic="pause" data-pp id="cap-pp"></button>
+          <i class="pg"></i>
+        </div>
+      </div></div><figcaption><b>In the app, and the status bar</b>The capsule is the existing playing bar, restyled. The note and bars in the status bar mean uPod is playing.</figcaption></figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>What has to change in the app</h2>
+    <div class="notes">
+      <div><b>Now playing</b><p>A sideways layout added to <code>NowPlaying.jsx</code> and its styles. The colour comes from <code>accentColor.js</code>, which already picks a colour from each cover.</p></div>
+      <div><b>Notification artwork</b><p>Turn the cover into a <code>data:</code> image before handing it to the media session in <code>PlayerContext.jsx</code>. That one fix brings back the cover and the colour.</p></div>
+      <div><b>Status bar and download icons</b><p>Add a white uPod note icon to the Android project. Use it for the download notification (<code>DownloadForegroundService.java</code>) and, if the media plugin allows it, for playback too.</p></div>
+      <div><b>Playing capsule</b><p>Restyle <code>MiniPlayer.jsx</code>: fill it with the cover's colour and add the level bars.</p></div>
+    </div>
+  </section>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const TRACKS = [
+  { t: "Night bus home", a: "Lowfield", fmt: "FLAC · 24-bit", dur: 214 },
+  { t: "Copper sky", a: "Ada Renn", fmt: "MP3 · 320 kbps", dur: 187 },
+  { t: "Slow lane", a: "The Wending", fmt: "AAC · 256 kbps", dur: 241 },
+  { t: "Blacktop", a: "Kofi Ansah", fmt: "Opus · 160 kbps", dur: 176 },
+  { t: "Needle drop", a: "Mira Sol", fmt: "FLAC · 16-bit", dur: 263 },
+].map((x, i) => ({ ...x, src: `covers/${i + 1}.webp` }));
+
+/* icons (drawn after lucide's shapes) */
+const P = {
+  lyrics: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/>',
+  bookmark: '<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>',
+  mic: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4M8 22h8"/>',
+  more: '<circle cx="5" cy="12" r="1.3" class="f"/><circle cx="12" cy="12" r="1.3" class="f"/><circle cx="19" cy="12" r="1.3" class="f"/>',
+  queue: '<path d="M21 15V6M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM12 12H3M16 6H3M12 18H3"/>',
+  eq: '<path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/>',
+  repeat: '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
+  prev: '<path class="f" d="M11 19 2 12l9-7zM22 19l-9-7 9-7z"/>',
+  next: '<path class="f" d="m13 19 9-7-9-7zM2 19l9-7-9-7z"/>',
+  play: '<path class="f" d="M6 3.5v17l14-8.5z"/>',
+  pause: '<path class="f" d="M6 4h4v16H6zM14 4h4v16h-4z"/>',
+  music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+  download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
+  signal: '<path class="f" d="M2 20h3v-4H2zM7 20h3v-8H7zM12 20h3V8h-3zM17 20h3V4h-3z"/>',
+  wifi: '<path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M2 9a15 15 0 0 1 20 0"/><circle cx="12" cy="19.5" r="1" class="f"/>',
+  battery: '<rect x="2" y="7" width="17" height="10" rx="2.5"/><rect x="4" y="9" width="12" height="6" rx="1" class="f"/><path d="M22 11v2"/>',
+  bt: '<path d="m7 7 10 10-5 5V2l5 5L7 17"/>', moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/>',
+};
+// uPod's NoteMark, the two joined notes from the launcher icon
+const NOTE = '<svg viewBox="0 -12 480 496" class="i f" aria-hidden="true"><ellipse cx="105" cy="90" rx="98" ry="60" transform="rotate(-18 105 90)"/><ellipse cx="378" cy="64" rx="92" ry="58" transform="rotate(-18 378 64)"/><polygon points="40,98 80,82 80,458 40,472"/><polygon points="306,70 346,54 346,432 306,446"/><polygon points="40,472 346,432 346,396 40,436"/></svg>';
+const ic = k => k === "note" ? NOTE : `<svg viewBox="0 0 24 24" class="i" aria-hidden="true">${P[k]}</svg>`;
+const paint = root => root.querySelectorAll("[data-ic]").forEach(el => el.innerHTML = ic(el.dataset.ic));
+
+/* fixed chrome */
+const sbHTML = `${ic("signal")}${ic("wifi")}${ic("battery")}`;
+$("sb-icons").innerHTML = sbHTML;
+document.querySelectorAll("[data-sb]").forEach(el => el.innerHTML = sbHTML);
+document.querySelectorAll("[data-tiles]").forEach(el => el.innerHTML =
+  [["wifi","Home wifi"],["bt","Bluetooth"],["moon","Do not disturb"],["battery","Battery saver"]].map(([k, l]) => `<span>${ic(k)}${l}</span>`).join(""));
+$("lst").innerHTML = TRACKS.concat(TRACKS).slice(0, 7).map(x => `<div class="it"><i></i><span><b>${x.t}</b><span>${x.a}</span></span></div>`).join("");
+paint(document);
+
+/* colour from the cover: the same idea as src/utils/accentColor.js —
+   drop near-black, near-white and grey pixels, take a saturation-weighted
+   mean hue, then clamp into a band that works as a fill. */
+function coverColour(img) {
+  const c = document.createElement("canvas"), s = 48; c.width = c.height = s;
+  const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(img, 0, 0, s, s);
+  const d = g.getImageData(0, 0, s, s).data;
+  let x = 0, y = 0, w = 0, sat = 0;
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i] / 255, gg = d[i + 1] / 255, b = d[i + 2] / 255, mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), l = (mx + mn) / 2;
+    if (mx - mn < .12 || l < .08 || l > .94) continue;
+    const S = (mx - mn) / (1 - Math.abs(2 * l - 1));
+    let h = mx === r ? ((gg - b) / (mx - mn)) % 6 : mx === gg ? (b - r) / (mx - mn) + 2 : (r - gg) / (mx - mn) + 4;
+    h *= 60; const wt = S * S;
+    x += Math.cos(h * Math.PI / 180) * wt; y += Math.sin(h * Math.PI / 180) * wt; w += wt; sat += S * wt;
+  }
+  if (!w) return [330, 60];
+  return [(Math.atan2(y, x) * 180 / Math.PI + 360) % 360, Math.min(78, Math.max(45, sat / w * 100))];
+}
+const hsl = (h, s, l) => `hsl(${h.toFixed(0)} ${s.toFixed(0)}% ${l}%)`;
+
+/* playback */
+let cur = 0, playing = true, pos = 50;
+const mmss = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+function load(i) {
+  cur = (i + TRACKS.length) % TRACKS.length; pos = 0;
+  const tr = TRACKS[cur];
+  $("np-cover").src = tr.src; $("np-title").textContent = tr.t; $("np-artist").textContent = tr.a;
+  $("np-fmt").innerHTML = `${ic("music")} ${tr.fmt}`; $("np-dur").textContent = mmss(tr.dur);
+  document.querySelectorAll("[data-title]").forEach(el => el.textContent = tr.t);
+  document.querySelectorAll("[data-artist]").forEach(el => el.textContent = tr.a);
+  document.querySelectorAll("[data-cover]").forEach(el => el.src = tr.src);
+  document.querySelectorAll("#picker button").forEach((b, j) => b.setAttribute("aria-pressed", j === cur));
+  const im = new Image(); im.onload = () => {
+    const [h, s] = coverColour(im), r = document.documentElement.style;
+    r.setProperty("--c", hsl(h, s, 32)); r.setProperty("--c-deep", hsl(h, s, 14));
+    r.setProperty("--c-mid", hsl(h, s, 58)); r.setProperty("--c-light", hsl(h, Math.min(s, 70), 86));
+  }; im.src = tr.src;
+  tick();
+}
+function tick() {
+  const tr = TRACKS[cur], pct = pos / tr.dur * 100;
+  $("np-fill").style.width = pct + "%"; $("np-pos").textContent = mmss(pos);
+  document.querySelectorAll(".media .sk i, .cap .pg").forEach(el => el.style.width = pct + "%");
+}
+function setPlaying(p) {
+  playing = p;
+  document.querySelectorAll("#play, [data-pp]").forEach(el => { el.dataset.ic = p ? "pause" : "play"; el.innerHTML = ic(el.dataset.ic); el.setAttribute?.("aria-label", p ? "Pause" : "Play"); });
+  document.body.classList.toggle("paused", !p);
+}
+setInterval(() => { if (!playing) return; pos += 1; if (pos >= TRACKS[cur].dur) load(cur + 1); else tick(); }, 1000);
+
+$("picker").innerHTML = TRACKS.map((x, i) => `<button data-i="${i}" aria-pressed="false"><img src="${x.src}" alt=""><b>${x.t}</b></button>`).join("");
+$("picker").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { load(+b.dataset.i); setPlaying(true); } });
+$("play").addEventListener("click", () => setPlaying(!playing));
+$("cap-pp").addEventListener("click", () => setPlaying(!playing));
+$("next").addEventListener("click", () => load(cur + 1));
+$("prev").addEventListener("click", () => pos > 3 ? (pos = 0, tick()) : load(cur - 1));
+$("np-bar").addEventListener("click", e => { const r = e.currentTarget.getBoundingClientRect(); pos = Math.round((e.clientX - r.left) / r.width * TRACKS[cur].dur); tick(); });
+$("fav").addEventListener("click", e => { const on = e.currentTarget.classList.toggle("on"); e.currentTarget.style.color = on ? "#fff" : ""; e.currentTarget.querySelector("svg").classList.toggle("f", on); });
+
+load(0); pos = 50; tick(); setPlaying(true);
+}
+</script>
+</body>
+</html>

@@ -120,6 +120,47 @@ ol.steps li::before{content:counter(s);font:400 26px/1 Anton,sans-serif;color:va
 .sample{font-size:13px;color:#bbb;margin-top:-4px}
 hr{border:0;border-top:1px solid rgba(255,255,255,.18);margin:18px 0}
 
+
+/* ---------- global leaderboard ---------- */
+.wide .panel{width:min(900px,64vw)}
+.lb-head{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.lb-head h1{margin:0}
+.lb-head .when{font-size:14px;color:#ccc}
+.weeks{display:flex;align-items:center;gap:4px}
+.weeks button{all:unset;cursor:pointer;min-width:44px;min-height:40px;display:grid;place-items:center;font:700 16px/1 Oswald,sans-serif;text-transform:uppercase;padding:0 10px;background:rgba(255,255,255,.08)}
+.weeks button[aria-current=true]{background:#fff;color:var(--shade)}
+.podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:6px 0 16px;align-items:end}
+.pod{position:relative;padding:14px 14px 16px;background:rgba(255,255,255,.07);display:grid;gap:8px;justify-items:start;box-shadow:inset 0 4px 0 var(--medal)}
+.pod.p1{--medal:#f5c542;padding-top:22px;background:rgba(245,197,66,.12)}.pod.p2{--medal:#c9d1d9}.pod.p3{--medal:#d98a4e}
+.pod .medal{font:400 40px/1 Anton,sans-serif;color:var(--medal)}
+.av{width:46px;height:46px;display:grid;place-items:center;font:400 22px/1 Anton,sans-serif;color:var(--shade);background:var(--medal,#fff);flex:none}
+.pod .sc{font:400 34px/1 Anton,sans-serif}.pod .sc small{font:600 12px/1 Inter,sans-serif;color:#ccc;margin-left:6px}
+.yt{color:#fff;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;gap:6px;border-bottom:2px solid transparent}
+.yt:hover,.yt:focus-visible{border-color:#fff;outline:none}
+.yt svg{width:18px;height:13px;flex:none}
+.pod .yt{font:700 19px/1.15 Oswald,sans-serif;text-transform:uppercase}
+.lb{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.lb th{font:700 12.5px/1 Oswald,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:#aaa;text-align:left;padding:8px 10px;border-bottom:2px solid rgba(255,255,255,.2)}
+.lb td{padding:10px;border-bottom:1px solid rgba(255,255,255,.08);vertical-align:middle}
+.lb tbody tr:hover td,.lb tbody tr:focus-within td{background:#fff;color:var(--shade)}
+.lb tbody tr:is(:hover,:focus-within) :is(.yt,.mv,.chk){color:var(--shade)}
+.lb .rk{font:400 26px/1 Anton,sans-serif;width:52px}
+.lb .who{display:flex;align-items:center;gap:12px}
+.lb .who .av{width:36px;height:36px;font-size:17px;background:color-mix(in srgb,var(--scene),#fff 35%)}
+.lb .chk{display:block;font-size:12.5px;color:#aaa;font-weight:400}
+.lb .num{text-align:right;font:700 22px/1 Oswald,sans-serif}
+.lb th.num{text-align:right;font:700 12.5px/1 Oswald,sans-serif}
+.mv{font:700 14px/1 Oswald,sans-serif;white-space:nowrap}
+.mv.up{color:var(--good)}.mv.down{color:var(--bad)}.mv.new{color:var(--shade);background:#fff;padding:3px 6px}.mv.same{color:#aaa}
+.lb tbody tr:is(:hover,:focus-within) .mv.new{background:var(--shade);color:#fff}
+.streak{font:700 14px/1 Oswald,sans-serif;white-space:nowrap}
+.streak b{font-size:18px}
+.lb tbody tr:is(:hover,:focus-within) b{color:var(--shade)}
+@media (max-width:760px){.podium{grid-template-columns:1fr;gap:6px}.pod{grid-template-columns:30px 44px minmax(0,1fr) auto;align-items:center;column-gap:12px;row-gap:2px;padding:10px 12px}
+  .pod.p1{order:-1;padding-top:10px}.pod .medal{font-size:28px;grid-row:span 2}.pod .av{grid-row:span 2;width:44px;height:44px}
+  .pod .yt{font-size:16px}.pod .sc{font-size:26px;grid-row:span 2;grid-column:4}.pod .sc small{display:none}.pod > span:last-child{grid-column:3;grid-row:2}
+  .lb .hide-s{display:none}.lb .rk{width:36px;font-size:22px}}
+
 /* ---------- bottom bar ---------- */
 .bar{position:absolute;left:0;right:0;bottom:0;z-index:3;display:flex;align-items:end;justify-content:space-between;gap:24px;padding:50px clamp(16px,3vw,40px) clamp(12px,2.6vh,24px);background:linear-gradient(transparent,rgba(10,2,4,.72))}
 .tip{max-width:560px;font-size:15px;text-shadow:1px 1px 0 var(--shade)}
@@ -317,6 +358,30 @@ const dash = ({ used = "1.31 GB", pct = 65, empty = false, armed = false } = {})
   <p>Removes the account, every blob stored against it, and all of its sessions. Immediate, and not reversible. Your own device keeps its music either way — nothing here is your only copy.</p>
   <div class="btns"><button class="btn danger" data-to="${armed ? "ac-deleted" : "ac-delete-armed"}">${armed ? "Click again to confirm — this can't be undone" : "Delete everything"}</button></div>`;
 
+/* ---------- trends: global leaderboard (made-up artists) ---------- */
+const LB = [
+  ["Ada Renn",41,"up",2,6,28],["Lowfield",33,"new",0,1,19],["The Wending",27,"up",2,3,27],["Mira Sol",22,"down",3,9,14],
+  ["Kofi Ansah",21,"up",4,2,20],["Velvet Static",18,"same",0,5,18],["June Okoro",16,"up",7,1,9],["Moss & Tide",15,"down",4,2,0],
+  ["Hollis Gray",14,"new",0,1,12],["Saint Marlo",12,"down",1,11,12],["Nadia Vale",11,"up",3,4,10],["Low Orbit",9,"same",0,7,9],
+  ["Tunde Bello",8,"new",0,1,8],["Cassette Kids",7,"down",6,3,4],["Rae Lin",6,"up",1,2,6],
+];
+const YT = `<svg viewBox="0 0 24 17" aria-hidden="true"><rect width="24" height="17" rx="4" fill="#ff0033"/><path d="M9.5 4.5v8l7-4z" fill="#fff"/></svg>`;
+const ini = nm => nm.replace(/^The /, "").split(/\s+/).filter(w => /[A-Za-z]/.test(w[0])).slice(0, 2).map(w => w[0]).join("");
+const ytLink = nm => `<a class="yt" href="https://www.youtube.com/results?search_query=${encodeURIComponent(nm)}" target="_blank" rel="noopener" title="Open ${nm} on YouTube">${nm} ${YT}</a>`;
+const MV = (t, by) => t === "new" ? `<span class="mv new">NEW</span>` : t === "same" ? `<span class="mv same">–</span>` : `<span class="mv ${t}">${t === "up" ? "▲" : "▼"} ${by}</span>`;
+const board = (weekLabel = 51) => {
+  const top = LB.slice(0, 3), rest = LB.slice(3);
+  return `<div class="lb-head"><div><h1>Global leaderboard</h1><div class="when">Who people are talking about · counted 15/12/2026, 03:12 · ${LB.length} artists</div></div>
+    <div class="weeks" role="group" aria-label="Week"><button data-to="toast:Week 49">49</button><button data-to="toast:Week 50">50</button><button aria-current="true">51</button></div></div>
+  <div class="podium">${[top[1], top[0], top[2]].map(a => { const r = LB.indexOf(a) + 1; return `<div class="pod p${r}"><span class="medal">${r}</span>
+    <span class="av">${ini(a[0])}</span>${ytLink(a[0])}<span class="sc">${a[1]}<small>mentions</small></span><span>${MV(a[2], a[3])} <span class="streak"><b>${a[4]}</b> wk</span></span></div>`; }).join("")}</div>
+  <table class="lb"><thead><tr><th>Rank</th><th>Artist</th><th class="hide-s">Move</th><th class="hide-s">Streak</th><th class="num">Mentions</th></tr></thead>
+  <tbody>${rest.map((a, i) => `<tr data-row="${i}"><td class="rk">${i + 4}</td><td><div class="who"><span class="av">${ini(a[0])}</span><span>${ytLink(a[0])}
+    <span class="chk">${a[5] ? `${a[5]} of ${a[1] + 3} checked properly` : "judged on titles alone"}</span></span></div></td>
+    <td class="hide-s">${MV(a[2], a[3])}</td><td class="hide-s streak"><b>${a[4]}</b> wk</td><td class="num">${a[1]}</td></tr>`).join("")}</tbody></table>
+  <p class="sample">Sample data with made-up artists. Each name opens that artist's YouTube channel.</p>
+  ${btns([["How it's counted", "tr-how"]])}`;
+};
 /* ---------- trends (made-up artists) ---------- */
 const TR = [["Ada Renn", "up", 41, "6 weeks running · was 3", 28, 9, 12], ["Lowfield", "new", 33, "", 19, 4, null], ["The Wending", "up", 27, "3 weeks running · was 5", 27, 11, 31], ["Mira Sol", "steady", 22, "9 weeks running · was 4", 14, 6, 7], ["Moss & Tide", "down", 15, "2 weeks running · was 2", 0, 3, null]];
 const GLYPH = { up: "▲", down: "▼", steady: "–", new: "•" };
@@ -332,10 +397,10 @@ const M = (id, group, name, parent, items) => add(id, group, name, parent, null,
 
 M("home", "Menus", "Main menu", null, [
   ["Download", "menu-download", "Get uPod for this device"], ["Installing", "menu-installing", "Step by step"],
-  ["Trending", "menu-trending", "Who people are talking about"], ["Account", "menu-account", "Pick up where you left off"]]);
+  ["Trending", "menu-trending", "Global leaderboard"], ["Account", "menu-account", "Pick up where you left off"]]);
 M("menu-download", "Menus", "Download", "home", [["This device", "dl-android"], ["Every version", "dl-versions"], ["What it does", "dl-what"], ["Honest notes", "dl-notes"]]);
 M("menu-installing", "Menus", "Installing", "home", [["Android", "in-android"], ["Windows", "in-windows"], ["macOS", "in-macos"], ["Linux", "in-linux"], ["iPhone & iPad", "in-ios"], ["From source", "in-source"]]);
-M("menu-trending", "Menus", "Trending", "home", [["This week", "tr-week"], ["How it's counted", "tr-how"]]);
+M("menu-trending", "Menus", "Trending", "home", [["Leaderboard", "tr-week"], ["How it's counted", "tr-how"]]);
 M("menu-account", "Menus", "Account", "home", [["Sign in", "ac-signin"], ["Create account", "ac-register"], ["What syncs", "ac-syncs"]]);
 
 [["android", "This device: Android, ready"], ["android-unknown", "This device: Android, 64-bit unconfirmed"], ["android-old", "This device: Android 6 or older"], ["android-32", "This device: 32-bit Android"],
@@ -396,11 +461,11 @@ npm start</code></pre>
   <p>You'll need Node.js 20 or newer. <code>npm run setup</code> is the step people skip — without it there's no yt-dlp and downloads fail with a clear message saying so.</p>
   ${n("", "Wanting an installer instead?", "It needs <code>electron-builder</code> adding to <span class=\"path\">upod-desktop/package.json</span>. Drop the builds into <span class=\"path\">upod-web/releases/</span>, re-run <code>node upod-web/scripts/build-manifest.mjs</code>, and the download buttons light up on their own.")}`);
 
-add("tr-week", "Trending", "This week", "menu-trending", () => `${trIntro}<h2>Week 51</h2><p>5 artists, counted 15/12/2026, 03:12. Ranked by how much of the conversation each one is, not by sales.</p>${trendRows()}<p class="sample">Sample data with made-up artists.</p>`);
-add("tr-loading", "Trending", "This week: loading", "menu-trending", () => `${trIntro}<div class="empty"><span class="spin"></span> Loading…</div>`);
-add("tr-notyet", "Trending", "This week: worker hasn't run", "menu-trending", () => `${trIntro}${n("warn", "The worker hasn't run yet.", "It starts on its own the first time somebody <a href=\"#ac-register\">creates an account</a> here, and then weekly after that. You can also run it by hand: <code>node upod-web/server/trends/worker.mjs --once</code>")}`);
-add("tr-empty", "Trending", "This week: nobody found", "menu-trending", () => `${trIntro}${n("warn", "The worker ran, but nobody came back with any mentions.", "That usually means yt-dlp couldn't reach YouTube, or every candidate only had music videos this week. The run finished 15/12/2026, 03:12.")}`);
-add("tr-offline", "Trending", "This week: server unreachable", "menu-trending", () => `${trIntro}${n("bad", "Couldn't reach the server.", "This page needs the uPod Web server running — the download page works without it, but trends don't.")}`);
+add("tr-week", "Trending", "Global leaderboard", "menu-trending", () => board(), { wide: true });
+add("tr-loading", "Trending", "Leaderboard: loading", "menu-trending", () => `${trIntro}<div class="empty"><span class="spin"></span> Loading…</div>`);
+add("tr-notyet", "Trending", "Leaderboard: worker hasn't run", "menu-trending", () => `${trIntro}${n("warn", "The worker hasn't run yet.", "It starts on its own the first time somebody <a href=\"#ac-register\">creates an account</a> here, and then weekly after that. You can also run it by hand: <code>node upod-web/server/trends/worker.mjs --once</code>")}`);
+add("tr-empty", "Trending", "Leaderboard: nobody found", "menu-trending", () => `${trIntro}${n("warn", "The worker ran, but nobody came back with any mentions.", "That usually means yt-dlp couldn't reach YouTube, or every candidate only had music videos this week. The run finished 15/12/2026, 03:12.")}`);
+add("tr-offline", "Trending", "Leaderboard: server unreachable", "menu-trending", () => `${trIntro}${n("bad", "Couldn't reach the server.", "This page needs the uPod Web server running — the download page works without it, but trends don't.")}`);
 add("tr-how", "Trending", "How it's counted", "menu-trending", () => `<h1>How the counting works</h1>
   <p><b>Two searches per artist.</b> YouTube's own "this week" filter narrows it down, then one batch lookup fetches the real category of the top results.</p>
   <p><b>Categories decide, not titles.</b> An interview comes back as <code>Entertainment</code> or <code>People &amp; Blogs</code>; a release comes back as <code>Music</code>. The category leads and the title only breaks ties.</p>
@@ -481,6 +546,7 @@ const rowsOf = sc => sc.items.concat(sc.parent ? [["‹ Back", sc.parent]] : [])
 function render(animate = true) {
   const sc = S[st.id], isMenu = !!sc.items;
   $("scene").classList.toggle("page-mode", !isMenu);
+  $("scene").classList.toggle("wide", !!sc.wide);
   $("menu").hidden = !isMenu; $("sheet").hidden = isMenu;
   $("crumb").textContent = sc.crumb || trail(st.id).slice(1).map(s => s.name.replace(/:.*/, "")).join("  ›  ");
   if (isMenu) {
