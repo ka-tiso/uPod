@@ -2441,9 +2441,6 @@ export function PlayerProvider({ children }) {
     declareTrackMetadata,
     commitCleanerResult,
     ingestDownloadedFiles,
-    // Sync (src/sync) hands back the merged playlists; the usual persist
-    // effect saves them like any other playlist edit.
-    replacePlaylists: (playlists) => dispatch({ type: "SET_PLAYLISTS", playlists }),
     setPendingArrivals,
     clearArrivals,
     describeDownloadedTrack,

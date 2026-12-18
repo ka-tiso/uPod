@@ -1,5 +1,5 @@
 // src/screens/Settings.jsx
-import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Capacitor } from "@capacitor/core";
 import { FolderOpen, Check, Type } from "lucide-react";
 import { usePlayerState, usePlayerActions } from "../store/PlayerContext";
@@ -12,9 +12,8 @@ import { getMusicFolderPath, setMusicFolderPath, MUSIC_FOLDER_ROOT } from "../au
 import { BACKGROUND_PLAYBACK_GUIDANCE } from "../utils/backgroundPlaybackWatchdog";
 import { WHEEL_SENSITIVITIES } from "../classic/ClickWheel";
 import { testWebBase } from "../agent/suggestions";
-import { syncStore, setServer } from "../sync/syncStore";
 import {
-  webUrl, apiUrl, webOverride, apiOverride, setWebOverride,
+  webUrl, apiUrl, webOverride, apiOverride, setWebOverride, setApiOverride,
   WEB_URL_DEFAULT, API_URL_DEFAULT,
 } from "../config/servers";
 import { HAPTIC_STRENGTHS } from "../classic/haptics";
@@ -48,8 +47,7 @@ const SERVER_INPUT_STYLE = {
   color: "var(--text)",
 };
 
-export default function Settings({ onOpenReviewTracks, onOpenAccount }) {
-  const { config: syncConfig, status: syncStatus } = useSyncExternalStore(syncStore.subscribe, syncStore.getSnapshot);
+export default function Settings({ onOpenReviewTracks }) {
   const { theme, buttonPack, fontFamily, selectedFolderName, albums, library, libraryError, loadingLibrary, libraryProgress, checkingForNewMusic, newMusicFound, lyricsSweep, classicMode, classicWheelSensitivity, classicHapticStrength } =
     usePlayerState();
   const pendingReviewCount = library.filter((t) => t.possiblyNotMusic && !t.reviewStatus).length;
@@ -87,10 +85,7 @@ export default function Settings({ onOpenReviewTracks, onOpenAccount }) {
     setWebBaseResult(null);
     try {
       setWebBaseInput(setWebOverride(webBaseInput));
-      // Goes through syncStore rather than the config module directly:
-      // pointing at another server signs this device out, because a
-      // different server is a different account.
-      setServer(apiBaseInput);
+      setApiOverride(apiBaseInput);
       const saved = apiOverride() || API_URL_DEFAULT;
       setApiBaseInput(apiOverride());
       setWebBaseResult(saved ? await testWebBase(saved) : { ok: false, message: "No account server to test." });
@@ -134,22 +129,6 @@ export default function Settings({ onOpenReviewTracks, onOpenAccount }) {
         style={{ display: "none" }}
         onChange={handleFiles}
       />
-
-      <div>
-        <div className="settings-group-title">Account</div>
-        <div className="settings-row settings-row-tappable" onClick={onOpenAccount}>
-          <div>
-            <div className="settings-row-label">{syncConfig.token ? syncConfig.email : "Sign in"}</div>
-            <div className="settings-row-sub">
-              {syncConfig.token
-                ? syncStatus.phase === "syncing"
-                  ? "Syncing…"
-                  : "Songs, lyrics and playlists sync on Wi-Fi."
-                : "Keep your songs, lyrics and playlists in your account, and get them back on a new phone."}
-            </div>
-          </div>
-        </div>
-      </div>
 
       <div>
         <div className="settings-group-title">Library</div>
@@ -362,7 +341,7 @@ export default function Settings({ onOpenReviewTracks, onOpenAccount }) {
                     className="ghost-btn"
                     onClick={() => {
                       setWebBaseInput(setWebOverride(""));
-                      setServer("");
+                      setApiOverride("");
                       setApiBaseInput("");
                       setWebBaseResult({ ok: true, message: "Back to the addresses this build shipped with." });
                       setWebBaseSaved(false);
