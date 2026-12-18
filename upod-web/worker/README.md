@@ -18,12 +18,20 @@ allowance is the real one. Songs are stored as MP3, so that's roughly
 
 ## Deploying (once)
 
-You need a free Cloudflare account. From this folder:
+You need a free Cloudflare account and an API token for it. The
+token needs: Workers Scripts (edit), D1 (edit), Workers R2 Storage
+(edit) and Account Settings (read). From this folder:
 
 ```bash
 npm install
-npx wrangler login
+export NODE_OPTIONS=--dns-result-order=ipv4first
+export CLOUDFLARE_API_TOKEN=<your token>
 ```
+
+If the token can reach more than one Cloudflare account, also set
+`CLOUDFLARE_ACCOUNT_ID`. Never commit the token or paste it into
+`wrangler.toml`; keep it in your shell, or in a git-ignored `.env`.
+`npx wrangler login` (a browser sign-in) also works instead.
 
 Create the database. Copy the `database_id` it prints into
 `wrangler.toml`, replacing `REPLACE_WITH_D1_ID`:
