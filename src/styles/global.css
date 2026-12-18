@@ -610,6 +610,71 @@ button, input, select, textarea, optgroup {
 .mini-player { transition: transform 160ms ease, opacity 160ms ease; touch-action: none; }
 .mini-player:active { transition: none; }
 .mini-play { width: 34px; height: 34px; border-radius: 50%; border: none; background: var(--accent-fill); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+
+/* --- the playing capsule -----------------------------------------------------
+   The bar wears the cover's own colour (--accent, picked by
+   accentColor.js) instead of the neutral glass panel, so the thing
+   playing is recognisable at a glance from across a room.
+
+   A wash rather than the flat colour: at full strength it fought the
+   title text on light covers, and the blur underneath it is what keeps
+   the bar reading as something floating over the list rather than a
+   block sitting on it. The border and the shadow take the colour too —
+   a tinted fill inside a grey border looks like a mistake. */
+.mini-player.capsule {
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--accent) 30%, transparent), color-mix(in srgb, var(--accent) 20%, transparent)),
+    var(--panel-strong);
+  border: 1px solid color-mix(in srgb, var(--accent) 38%, transparent);
+  box-shadow: var(--shadow), 0 2px 18px -6px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+/* Level bars. Four of them, 3px wide, in the accent's readable variant
+   so they stay visible against the wash on any cover. */
+.mini-levels {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 14px;
+  flex-shrink: 0;
+  margin-right: 2px;
+}
+.mini-levels span {
+  width: 3px;
+  border-radius: 2px;
+  background: var(--accent-text);
+  /* The resting state, and what the bars fall back to when paused: a
+     flat row, which reads as "stopped" rather than "frozen mid-bounce". */
+  height: 3px;
+  transition: height 180ms ease;
+}
+.mini-player.is-playing .mini-levels span {
+  animation: mini-level 900ms ease-in-out infinite;
+}
+/* Staggered, and at different rates, or four bars moving as one read as
+   a single bouncing block. */
+.mini-player.is-playing .mini-levels span:nth-child(1) { animation-delay: -120ms; animation-duration: 820ms; }
+.mini-player.is-playing .mini-levels span:nth-child(2) { animation-delay: -480ms; animation-duration: 1040ms; }
+.mini-player.is-playing .mini-levels span:nth-child(3) { animation-delay: -260ms; animation-duration: 760ms; }
+.mini-player.is-playing .mini-levels span:nth-child(4) { animation-delay: -640ms; animation-duration: 980ms; }
+
+@keyframes mini-level {
+  0%, 100% { height: 4px; }
+  50% { height: 14px; }
+}
+
+/* Reduced motion: the bars stop moving and stand at a fixed, uneven set
+   of heights. Still legible as levels, still says "playing" against the
+   flat row of a paused bar, but nothing animates — which is the actual
+   request, rather than hiding the indicator altogether. */
+@media (prefers-reduced-motion: reduce) {
+  .mini-player.is-playing .mini-levels span { animation: none; }
+  .mini-player.is-playing .mini-levels span:nth-child(1) { height: 8px; }
+  .mini-player.is-playing .mini-levels span:nth-child(2) { height: 14px; }
+  .mini-player.is-playing .mini-levels span:nth-child(3) { height: 6px; }
+  .mini-player.is-playing .mini-levels span:nth-child(4) { height: 11px; }
+  .mini-levels span { transition: none; }
+}
 .search-bar { display: flex; align-items: center; gap: 9px; padding: 11px 14px; border-radius: 14px; background: var(--panel); border: var(--glass-border-top); margin: 16px 0 12px; color: var(--text-dim); backdrop-filter: blur(var(--blur)); }
 .search-bar input { border: none; background: none; outline: none; color: var(--text); font-size: 13px; flex: 1; }
 /* Search bar + tab row sit in normal document flow. They used to be

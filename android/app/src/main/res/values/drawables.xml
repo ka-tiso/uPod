@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      The playback notification's small icon.
+
+      @capgo/capacitor-media-session hardcodes its own
+      R.drawable.ic_baseline_volume_up_24 in MediaSessionService.java and
+      offers no way to configure it, so there is no API to call here.
+      What there is instead is resource merging: a drawable declared by
+      the app module wins over one of the same name from a library. This
+      alias therefore replaces the plugin's speaker glyph with uPod's
+      note, for playback as well as for downloads, without patching or
+      forking the plugin.
+
+      The catch, which is the reason this comment is this long: it is a
+      name match, not a contract. A plugin update that renames its icon
+      silently puts the speaker back. If the playback notification ever
+      shows a speaker again, look here first.
+    -->
+    <item name="ic_baseline_volume_up_24" type="drawable">@drawable/ic_stat_upod</item>
+</resources>

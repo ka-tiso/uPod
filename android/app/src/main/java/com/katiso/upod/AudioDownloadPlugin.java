@@ -115,7 +115,7 @@ public class AudioDownloadPlugin extends Plugin {
                 getContext(), 0, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
 
             NotificationCompat.Builder builder = new NotificationCompat.Builder(getContext(), CHANNEL_ID)
-                .setSmallIcon(android.R.drawable.stat_sys_download_done)
+                .setSmallIcon(R.drawable.ic_stat_upod)
                 .setContentTitle(title)
                 .setContentText(text)
                 .setContentIntent(tap)
@@ -553,7 +553,7 @@ public class AudioDownloadPlugin extends Plugin {
                 getContext(), 1, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
 
             NotificationCompat.Builder builder = new NotificationCompat.Builder(getContext(), CHANNEL_DONE_ID)
-                .setSmallIcon(android.R.drawable.stat_sys_download_done)
+                .setSmallIcon(R.drawable.ic_stat_upod)
                 .setContentTitle(title)
                 .setContentText(text)
                 .setContentIntent(tap)
