@@ -3,224 +3,602 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>uPod loading screen</title>
-<meta name="claude:search" content="A mockup of the uPod download site's start screen, in the style of an open-world video game's loading screen. A full-bleed illustration of a punk with a music player leaning on a brick wall fills the red background, with the uPod logo and a stacked game-style menu in the empty space. Arrow keys or clicks move through menu items and submenus while a loading bar and tips run along the bottom.">
+<title>uPod web: every screen</title>
+<meta name="claude:search" content="A clickable prototype of the uPod download website redesigned as an open-world video game start screen. Illustrated scenes play as a slideshow behind a scene-coloured uPod logo and a stacked game menu leading to download, install, trending and account screens. A screen index lists every screen and state so each can be approved.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Oswald:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Oswald:wght@500;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--scene:#c21d2c;--red:var(--scene);--deep:#5e0e16;--pink:#fff;--plum:#5e1d3d;--ink:#fff;--shade:#14060a}
+@property --scene{syntax:"<color>";inherits:true;initial-value:#c21d2c}
+:root{color-scheme:dark;--scene:#c21d2c;--shade:#14060a;--ink:#fff;--menu-ink:#fff;--menu-shadow:var(--shade);--sel-bg:#fff;--sel-ink:var(--shade);--mark:#fff;
+  --good:#3ddc97;--warn:#ffb020;--bad:#ff5d5d;transition:--scene 1.2s ease}
+:root.light{--menu-ink:var(--shade);--menu-shadow:rgba(255,255,255,.35);--sel-bg:var(--shade);--sel-ink:#fff;--mark:var(--shade)}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--red);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow:hidden;user-select:none}
+body{margin:0;background:var(--scene);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow:hidden}
+a{color:inherit}
+button{font:inherit}
 
-/* scene */
-.scene{position:fixed;inset:0;overflow:hidden;background:var(--red)}
-.bg{position:absolute;inset:0;background:url(bg-punk.webp) left center/cover no-repeat;transform-origin:20% 60%;animation:drift 40s ease-in-out infinite alternate}
-@keyframes drift{from{transform:scale(1.02) translateX(0)}to{transform:scale(1.09) translateX(-1.5%)}}
-.scene::after{content:"";position:absolute;inset:0;background:
-  linear-gradient(90deg,transparent 40%,rgba(80,6,14,.35) 100%),
-  radial-gradient(120% 90% at 50% 50%,transparent 60%,rgba(20,2,6,.55) 100%);pointer-events:none}
+/* ---------- slideshow ---------- */
+.scene{position:fixed;inset:0;overflow:hidden;background:var(--scene)}
+.slide{position:absolute;inset:0;background:center/cover no-repeat;opacity:0;transition:opacity 1.2s ease}
+.slide.on{opacity:1;animation:drift 14s linear both}
+@keyframes drift{from{transform:scale(1.02)}to{transform:scale(1.08)}}
+.slide[data-side=right]{transform-origin:15% 60%}.slide[data-side=left]{transform-origin:85% 60%}
+.veil{position:absolute;inset:0;pointer-events:none}
+[data-side=right] .veil{background:linear-gradient(90deg,transparent 45%,color-mix(in srgb,var(--scene),#000 30%) 100%)}
+[data-side=left] .veil{background:linear-gradient(270deg,transparent 45%,color-mix(in srgb,var(--scene),#000 30%) 100%)}
 
-/* panel in the empty side */
-.panel{position:absolute;top:0;bottom:0;right:clamp(16px,7vw,120px);width:min(480px,44vw);display:flex;flex-direction:column;justify-content:center;gap:clamp(18px,4vh,40px);z-index:2}
+/* ---------- panel in the empty side ---------- */
+.panel{position:absolute;top:0;bottom:96px;width:min(500px,44vw);display:flex;flex-direction:column;justify-content:center;gap:clamp(16px,4vh,36px);z-index:2;transition:opacity .3s,transform .3s}
+[data-side=right] .panel{right:clamp(16px,6vw,110px)}
+[data-side=left] .panel{left:clamp(16px,6vw,110px)}
+.panel.hide{opacity:0;transform:translateY(12px)}
+.page-mode .panel{width:min(640px,54vw);justify-content:flex-start;padding-top:clamp(16px,4vh,40px);gap:14px}
 
-.logo{display:flex;align-items:center;gap:clamp(12px,1.6vw,22px);transform:rotate(-4deg);transform-origin:left center;animation:slam .7s cubic-bezier(.2,1.6,.4,1) both}
-@keyframes slam{from{opacity:0;transform:rotate(-4deg) scale(1.6)}to{opacity:1;transform:rotate(-4deg) scale(1)}}
-.logo svg{width:clamp(64px,8vw,112px);height:auto;filter:drop-shadow(6px 6px 0 var(--shade))}
-.word{font:clamp(72px,10vw,150px)/.82 Anton,Impact,sans-serif;color:#fff;-webkit-text-stroke:3px var(--shade);paint-order:stroke fill;text-shadow:6px 6px 0 var(--shade),7px 7px 0 var(--shade);letter-spacing:.01em}
+.logo{display:flex;align-items:center;gap:clamp(10px,1.4vw,20px);transform:rotate(-4deg);transform-origin:left center;cursor:pointer}
+.logo svg{width:clamp(60px,7.4vw,108px);height:auto;filter:drop-shadow(5px 5px 0 var(--shade));flex:none;transition:width .3s}
+.word{font:clamp(70px,9.6vw,148px)/.82 Anton,Impact,sans-serif;color:#fff;-webkit-text-stroke:3px var(--shade);paint-order:stroke fill;text-shadow:6px 6px 0 var(--shade);transition:font-size .3s}
 .word b{color:var(--scene);font-weight:400}
-.tag{text-shadow:1px 1px 0 var(--shade);margin:14px 0 0 4px;font:600 clamp(13px,1.1vw,15px)/1 Inter,sans-serif;color:#ffd9de;opacity:.9;transform:rotate(-4deg);transform-origin:left}
+.page-mode .logo svg{width:52px}.page-mode .word{font-size:64px;text-shadow:4px 4px 0 var(--shade)}
+.logo .note{fill:var(--mark)}
+:root.dark .word b{-webkit-text-stroke-color:#fff}
+:root.dark .logo rect{stroke:#fff}
 
-/* menu */
-nav{position:relative}
-.crumb{font:700 14px/1 Oswald,sans-serif;color:#ffc7cd;margin:0 0 10px 2px;min-height:14px;letter-spacing:.04em}
-ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
-li button{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;min-height:48px;padding:6px 18px 6px 16px;cursor:pointer;
-  font:700 clamp(22px,2.2vw,30px)/1 Oswald,sans-serif;text-transform:uppercase;color:#fff;
-  text-shadow:2px 2px 0 var(--shade);transition:background .12s,color .12s,padding .12s}
-li button small{font:600 13px/1 Inter,sans-serif;text-transform:none;text-shadow:none;opacity:0;transition:opacity .12s}
-li button[aria-current=true]{background:#fff;color:var(--shade);text-shadow:none;padding-left:26px;box-shadow:6px 6px 0 var(--shade)}
-li button[aria-current=true]::before{content:"";position:absolute;left:-14px;border:9px solid transparent;border-left:12px solid #fff}
-li{position:relative}
-li button[aria-current=true] small{opacity:.65}
-li button:focus-visible{outline:3px solid var(--pink);outline-offset:3px}
-ul.enter li{animation:in .28s ease-out both}
-ul.enter li:nth-child(2){animation-delay:.03s}ul.enter li:nth-child(3){animation-delay:.06s}ul.enter li:nth-child(4){animation-delay:.09s}
-ul.enter li:nth-child(5){animation-delay:.12s}ul.enter li:nth-child(6){animation-delay:.15s}ul.enter li:nth-child(7){animation-delay:.18s}ul.enter li:nth-child(8){animation-delay:.21s}
-@keyframes in{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:none}}
+.crumb{font:700 15px/1.2 Oswald,sans-serif;color:var(--menu-ink);opacity:.85;min-height:18px;letter-spacing:.03em}
+ul.menu{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.menu li{position:relative}
+.menu button{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;min-height:48px;padding:6px 18px 6px 16px;cursor:pointer;
+  font:700 clamp(22px,2.2vw,30px)/1 Oswald,sans-serif;text-transform:uppercase;color:var(--menu-ink);text-shadow:2px 2px 0 var(--menu-shadow);transition:background .12s,padding .12s}
+.menu small{font:600 13px/1.2 Inter,sans-serif;text-transform:none;text-shadow:none;opacity:0;text-align:right}
+.menu [aria-current=true]{background:var(--sel-bg);color:var(--sel-ink);text-shadow:none;padding-left:26px;box-shadow:6px 6px 0 color-mix(in srgb,var(--shade),transparent 20%)}
+.menu [aria-current=true] small{opacity:.7}
+.menu [aria-current=true]::before{content:"";position:absolute;left:-14px;border:9px solid transparent;border-left:12px solid var(--sel-bg)}
+.menu button:focus-visible{outline:3px solid var(--menu-ink);outline-offset:3px}
+.enter li{animation:in .28s ease-out both}
+.enter li:nth-child(2){animation-delay:.03s}.enter li:nth-child(3){animation-delay:.06s}.enter li:nth-child(4){animation-delay:.09s}.enter li:nth-child(5){animation-delay:.12s}.enter li:nth-child(6){animation-delay:.15s}.enter li:nth-child(7){animation-delay:.18s}
+@keyframes in{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
 
-/* bottom bar */
-.bar{position:absolute;left:0;right:0;bottom:0;z-index:3;display:flex;align-items:end;justify-content:space-between;gap:24px;padding:0 clamp(16px,3vw,40px) clamp(14px,3vh,28px);
-  background:linear-gradient(transparent,rgba(20,2,6,.7));padding-top:60px}
-.tip{max-width:560px;font-size:15px;color:#fff;text-shadow:1px 1px 0 var(--shade)}
-.tip b{font:700 13px/1 Oswald,sans-serif;letter-spacing:.06em;color:var(--pink);display:block;margin-bottom:6px}
+/* ---------- content sheet (pause-menu card) ---------- */
+.sheet{flex:1;overflow:auto;background:color-mix(in srgb,color-mix(in srgb,var(--scene),#000 72%),transparent 8%);color:#fff;
+  padding:clamp(18px,2.4vw,30px);box-shadow:8px 8px 0 var(--shade);border-top:6px solid var(--scene);animation:rise .3s ease-out both;overscroll-behavior:contain}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.sheet h1{font:400 clamp(30px,3.4vw,44px)/1.05 Anton,Impact,sans-serif;margin:0 0 10px;letter-spacing:.01em}
+.sheet h2{font:700 21px/1.2 Oswald,sans-serif;text-transform:uppercase;margin:24px 0 8px}
+.sheet h3{font:700 17px/1.3 Oswald,sans-serif;margin:20px 0 6px;color:color-mix(in srgb,var(--scene),#fff 55%)}
+.sheet p{margin:0 0 12px;max-width:68ch;color:#eee}
+.sheet .lede{font-size:17px;color:#fff}
+.sheet code,.sheet .path{font:13.5px/1.4 ui-monospace,Menlo,monospace;background:rgba(255,255,255,.1);padding:1px 6px}
+.sheet pre{background:#000;padding:14px 16px;overflow-x:auto;margin:0 0 12px}
+.sheet pre code{background:none;padding:0}
+.sheet b{color:#fff}
+.n{border-left:5px solid #fff;background:rgba(255,255,255,.07);padding:12px 14px;margin:0 0 12px;font-size:15px}
+.n.warn{border-color:var(--warn)}.n.bad{border-color:var(--bad)}.n.good{border-color:var(--good)}
+ol.steps{list-style:none;counter-reset:s;margin:0 0 12px;padding:0;display:grid;gap:10px}
+ol.steps li{counter-increment:s;display:grid;grid-template-columns:40px 1fr;gap:10px;align-items:start}
+ol.steps li::before{content:counter(s);font:400 26px/1 Anton,sans-serif;color:var(--shade);background:#fff;display:grid;place-items:center;height:36px;box-shadow:3px 3px 0 var(--scene)}
+.btns{display:flex;flex-wrap:wrap;gap:12px;margin:16px 0 6px}
+.btn{all:unset;box-sizing:border-box;cursor:pointer;min-height:46px;padding:10px 20px;display:inline-flex;align-items:center;font:700 17px/1 Oswald,sans-serif;text-transform:uppercase;color:#fff;box-shadow:inset 0 0 0 3px #fff}
+.btn.go{background:#fff;color:var(--shade);box-shadow:5px 5px 0 var(--scene)}
+.btn.danger{box-shadow:inset 0 0 0 3px var(--bad);color:var(--bad)}
+.btn:focus-visible{outline:3px solid var(--scene);outline-offset:3px}
+.btn:hover{transform:translate(-1px,-1px)}
+.dev{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:12px}
+.dev .what{font:400 clamp(26px,3vw,36px)/1.05 Anton,sans-serif}
+.dev .sub{color:#ddd;font-size:15px;width:100%}
+.pill{font:700 13px/1 Oswald,sans-serif;text-transform:uppercase;padding:6px 10px;background:var(--good);color:var(--shade)}
+.pill.caveat{background:var(--warn)}.pill.no{background:var(--bad)}
+.sum{font-size:13px;color:#bbb;word-break:break-all;margin-top:10px}
+.rows{display:grid;gap:2px;margin:0 0 12px}
+.row{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;padding:10px 12px;background:rgba(255,255,255,.06)}
+.row .rk{font:400 24px/1 Anton,sans-serif;width:28px;text-align:center}
+.row .nm{font-weight:700;display:block}
+.row .mt{font-size:13.5px;color:#ccc;display:block}
+.row .big{font:700 20px/1 Oswald,sans-serif}
+.up{color:var(--good)}
+.alts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.alt{all:unset;cursor:pointer;padding:14px;background:rgba(255,255,255,.07);display:grid;gap:4px}
+.alt b{font:700 19px/1 Oswald,sans-serif;text-transform:uppercase}
+.alt span{font-size:13.5px;color:#ccc}
+.alt.cur{box-shadow:inset 0 0 0 3px #fff}
+.alt:hover,.alt:focus-visible{background:rgba(255,255,255,.14)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.tab{all:unset;cursor:pointer;padding:10px 16px;min-height:24px;font:700 16px/1.4 Oswald,sans-serif;text-transform:uppercase;color:#ccc}
+.tab[aria-selected=true]{color:#fff;box-shadow:inset 0 -3px 0 #fff}
+.field{display:grid;gap:6px;margin-bottom:14px}
+.field label{font:700 14px/1 Oswald,sans-serif;text-transform:uppercase;letter-spacing:.03em}
+.field input{font:16px Inter,sans-serif;padding:12px 14px;background:#000;color:#fff;border:0;box-shadow:inset 0 0 0 2px rgba(255,255,255,.35);min-height:46px}
+.field input:focus{outline:none;box-shadow:inset 0 0 0 3px #fff}
+.field .hint{font-size:13px;color:#ccc}
+.meter{height:10px;background:rgba(255,255,255,.15);margin:8px 0 14px}
+.meter i{display:block;height:100%;background:#fff}
+.meter.full i{background:var(--bad)}
+.empty{padding:22px;text-align:center;background:rgba(255,255,255,.05);color:#ddd;margin-bottom:12px}
+.small{font-size:13.5px;color:#bbb}
+.spin{width:28px;height:28px;border:4px solid rgba(255,255,255,.25);border-top-color:#fff;border-radius:50%;animation:sp 1s linear infinite;display:inline-block;vertical-align:middle}
+@keyframes sp{to{transform:rotate(360deg)}}
+.sample{font-size:13px;color:#bbb;margin-top:-4px}
+hr{border:0;border-top:1px solid rgba(255,255,255,.18);margin:18px 0}
+
+/* ---------- bottom bar ---------- */
+.bar{position:absolute;left:0;right:0;bottom:0;z-index:3;display:flex;align-items:end;justify-content:space-between;gap:24px;padding:50px clamp(16px,3vw,40px) clamp(12px,2.6vh,24px);background:linear-gradient(transparent,rgba(10,2,4,.72))}
+.tip{max-width:560px;font-size:15px;text-shadow:1px 1px 0 var(--shade)}
+.tip b{font:700 13px/1 Oswald,sans-serif;letter-spacing:.06em;display:block;margin-bottom:6px}
 .load{display:grid;gap:8px;justify-items:end;flex:none}
-.keys{display:flex;gap:14px;font:600 13px/1 Inter,sans-serif;color:#ffe3e6;flex-wrap:wrap;justify-content:end}
+.keys{display:flex;gap:14px;font:600 13px/1 Inter,sans-serif;flex-wrap:wrap;justify-content:end}
 kbd{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 6px;margin-right:6px;background:#fff;color:var(--shade);border-radius:4px;font:700 12px/1 Inter,sans-serif;box-shadow:2px 2px 0 var(--shade)}
-.track{width:220px;height:6px;background:rgba(255,255,255,.22)}
-.track i{display:block;height:100%;width:0;background:#fff;transition:width .3s}
-.pct{font:700 13px/1 Oswald,sans-serif;color:#fff;letter-spacing:.04em}
+.status{font:700 14px/1.2 Oswald,sans-serif;letter-spacing:.03em;text-align:right}
+.status.no{color:#ffc2c2}
+.track{width:240px;height:6px;background:rgba(255,255,255,.22)}
+.track i{display:block;height:100%;width:0;background:#fff;transition:width .2s}
+.dots{display:flex;gap:6px}
+.dots button{all:unset;cursor:pointer;width:10px;height:10px;background:rgba(255,255,255,.35)}
+.dots button[aria-current=true]{background:#fff;width:22px}
 
-.toast{position:absolute;left:50%;top:24px;transform:translate(-50%,-20px);opacity:0;z-index:4;background:var(--shade);color:#fff;padding:10px 18px;font:600 14px/1.3 Inter,sans-serif;transition:.2s;box-shadow:4px 4px 0 var(--pink)}
+.toast{position:fixed;left:50%;top:20px;transform:translate(-50%,-20px);opacity:0;z-index:9;background:var(--shade);color:#fff;padding:10px 18px;font:600 14px/1.3 Inter,sans-serif;transition:.2s;box-shadow:4px 4px 0 var(--scene);pointer-events:none;max-width:90vw}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 
-/* phones / narrow: the empty side becomes the bottom half */
+/* ---------- sign-off index ---------- */
+.idx-btn{all:unset;cursor:pointer;position:fixed;top:14px;z-index:8;padding:10px 14px;background:var(--shade);color:#fff;font:700 14px/1 Oswald,sans-serif;text-transform:uppercase;letter-spacing:.03em;box-shadow:3px 3px 0 rgba(0,0,0,.4)}
+[data-side=right] .idx-btn{left:14px}[data-side=left] .idx-btn{right:14px}
+.idx{position:fixed;top:0;bottom:0;left:0;width:min(420px,100vw);z-index:10;background:#0d0d10;color:#fff;transform:translateX(-105%);transition:transform .25s;display:flex;flex-direction:column;box-shadow:10px 0 0 rgba(0,0,0,.3)}
+.idx.open{transform:none}
+.idx header{padding:16px 18px;display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid #26262f}
+.idx header b{font:400 26px/1 Anton,sans-serif}
+.idx .body{overflow:auto;padding:6px 18px 24px}
+.idx h4{font:700 14px/1 Oswald,sans-serif;text-transform:uppercase;color:#9a9aa8;margin:18px 0 8px;letter-spacing:.05em}
+.idx .it{display:grid;grid-template-columns:28px 1fr;align-items:center;gap:8px;min-height:40px}
+.idx .it input{width:20px;height:20px;accent-color:#3ddc97}
+.idx .it button{all:unset;cursor:pointer;padding:8px 10px;font-size:15px}
+.idx .it button[aria-current=true]{background:#fff;color:#000;font-weight:700}
+.idx .it button:hover{background:#26262f}
+.idx .it button[aria-current=true]:hover{background:#fff}
+.idx .scenes{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.idx .scenes button{all:unset;cursor:pointer;aspect-ratio:16/9;background:center/cover}
+.idx .scenes button[aria-current=true]{box-shadow:inset 0 0 0 3px #fff,0 0 0 2px #000}
+.idx .row2{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.idx .row2 button{all:unset;cursor:pointer;padding:10px 12px;background:#1e1e25;font:600 14px/1 Inter,sans-serif}
+.idx .row2 button:focus-visible,.idx .it button:focus-visible{outline:2px solid #fff}
+
+/* ---------- phones / portrait ---------- */
 @media (max-width:760px),(max-aspect-ratio:1/1){
-  .bg{background-position:22% center}
-  .scene::after{background:linear-gradient(180deg,transparent 30%,rgba(60,4,10,.75) 70%,rgba(20,2,6,.9))}
-  .panel{right:16px;left:16px;width:auto;justify-content:end;padding-bottom:150px;gap:14px}
-  li button{min-height:44px;font-size:24px}
-  .tag{text-shadow:1px 1px 0 var(--shade)}
-  .word{font-size:clamp(64px,20vw,110px)}
-  .bar{flex-direction:column;align-items:stretch}
-  .load{justify-items:stretch}.track{width:100%}.keys{display:none}
+  .slide[data-side=right]{background-position:18% center}.slide[data-side=left]{background-position:82% center}
+  [data-side] .veil{background:linear-gradient(180deg,transparent 25%,color-mix(in srgb,var(--scene),#000 45%) 72%,rgba(10,2,4,.9))}
+  [data-side] .panel{left:14px;right:14px;width:auto;bottom:178px;justify-content:flex-end;gap:12px}
+  .page-mode[data-side] .panel{justify-content:flex-start;padding-top:58px}
+  .word{font-size:clamp(60px,19vw,100px)}
+  .page-mode .word{font-size:52px}.page-mode .logo svg{width:44px}
+  .menu button{min-height:44px;font-size:23px}
+  :root.light{--menu-ink:#fff;--menu-shadow:var(--shade);--sel-bg:#fff;--sel-ink:var(--shade)}
+  .bar{flex-direction:column;align-items:stretch;gap:10px;padding-top:30px}
+  .load{justify-items:stretch}.track{width:100%}.keys{display:none}.status{text-align:left}
   .tip{font-size:14px}
+  [data-side] .idx-btn{left:14px;right:auto}
+  .page-mode .tip{display:none}
+  .page-mode[data-side] .panel{bottom:76px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div class="scene">
-  <div class="bg" role="img" aria-label="Illustration: a punk with a mohawk leans on a red brick wall, earphones in, a music player clipped to their belt, a city skyline behind"></div>
+<div class="scene" id="scene" data-side="right">
+  <div id="slides"></div>
+  <div class="veil"></div>
 
-  <div class="panel">
-    <div>
-      <div class="logo">
-        <svg viewBox="0 0 512 512" aria-hidden="true">
-          <defs><linearGradient id="g" x1="0" y1="0" x2=".62" y2="1"><stop offset="0" style="stop-color:var(--scene)"/><stop offset="1" style="stop-color:color-mix(in srgb,var(--scene),#000 45%)"/></linearGradient></defs>
-          <rect width="512" height="512" rx="112" fill="url(#g)" stroke="#14060a" stroke-width="18"/>
-          <g transform="translate(138 128) scale(0.492)" fill="#fff">
-            <ellipse cx="105" cy="90" rx="98" ry="60" transform="rotate(-18 105 90)"/>
-            <ellipse cx="378" cy="64" rx="92" ry="58" transform="rotate(-18 378 64)"/>
-            <polygon points="40,98 80,82 80,458 40,472"/><polygon points="306,70 346,54 346,432 306,446"/><polygon points="40,472 346,432 346,396 40,436"/>
-          </g>
-        </svg>
-        <div class="word"><b>u</b>Pod</div>
-      </div>
+  <div class="panel" id="panel">
+    <div class="logo" id="logo" title="Back to the main menu">
+      <svg viewBox="0 0 512 512" aria-hidden="true">
+        <defs><linearGradient id="g" x1="0" y1="0" x2=".62" y2="1"><stop offset="0" style="stop-color:var(--scene)"/><stop offset="1" style="stop-color:color-mix(in srgb,var(--scene),#000 45%)"/></linearGradient></defs>
+        <rect width="512" height="512" rx="112" fill="url(#g)" stroke="#14060a" stroke-width="18"/>
+        <g class="note" transform="translate(138 128) scale(0.492)">
+          <ellipse cx="105" cy="90" rx="98" ry="60" transform="rotate(-18 105 90)"/>
+          <ellipse cx="378" cy="64" rx="92" ry="58" transform="rotate(-18 378 64)"/>
+          <polygon points="40,98 80,82 80,458 40,472"/><polygon points="306,70 346,54 346,432 306,446"/><polygon points="40,472 346,432 346,396 40,436"/>
+        </g>
+      </svg>
+      <div class="word" role="heading" aria-level="1"><b>u</b>Pod</div>
     </div>
-
-    <nav aria-label="Main menu">
-      <div class="crumb" id="crumb"></div>
-      <ul id="menu" role="menu"></ul>
-    </nav>
+    <div class="crumb" id="crumb"></div>
+    <ul class="menu" id="menu" role="menu"></ul>
+    <section class="sheet" id="sheet" hidden></section>
   </div>
 
   <div class="bar">
     <div class="tip" id="tip" aria-live="polite"></div>
     <div class="load">
-      <div class="keys"><span><kbd>↑</kbd><kbd>↓</kbd>Select</span><span><kbd>Enter</kbd>Open</span><span><kbd>Esc</kbd>Back</span></div>
-      <div class="pct" id="pct">Checking your device 0%</div>
+      <div class="dots" id="dots" aria-label="Scenes"></div>
+      <div class="keys" id="keys"></div>
+      <div class="status" id="status">Checking your device</div>
       <div class="track"><i id="fill"></i></div>
     </div>
   </div>
 
-  <div class="toast" id="toast" role="status"></div>
+  <button class="idx-btn" id="idx-btn" aria-expanded="false">Screens · <span id="idx-count">0</span> approved</button>
 </div>
+
+<aside class="idx" id="idx" aria-label="Screen index">
+  <header><b>Every screen</b><button class="btn" id="idx-close" style="min-height:40px;padding:8px 14px;font-size:14px">Close</button></header>
+  <div class="body">
+    <h4>Background</h4>
+    <div class="scenes" id="idx-scenes"></div>
+    <div class="row2"><button id="idx-auto">Slideshow: on</button><button id="idx-copy">Copy sign-off list</button><button id="idx-reset">Clear ticks</button></div>
+    <div id="idx-list"></div>
+  </div>
+</aside>
+
+<div class="toast" id="toast" role="status"></div>
 
 <script>
 {
-  // Menu tree. Mirrors upod-web/public: the four pages in its nav and the sections inside them.
-  const tree = [
-    { label: "Download", hint: "Get uPod for this device", kids: [
-      { label: "This device", go: "/#download-card" },
-      { label: "Every version", go: "/#alts" },
-      { label: "What it does", go: "/#what" },
-      { label: "Honest notes", go: "/#notes" } ] },
-    { label: "Installing", hint: "Step by step", kids: [
-      { label: "Android", go: "/install.html#android" },
-      { label: "Windows", go: "/install.html#windows" },
-      { label: "macOS", go: "/install.html#macos" },
-      { label: "Linux", go: "/install.html#linux" },
-      { label: "iPhone & iPad", go: "/install.html#ios" },
-      { label: "From source", go: "/install.html#source" } ] },
-    { label: "Trending", hint: "Who people are talking about", kids: [
-      { label: "This week", go: "/trends.html" },
-      { label: "How it's counted", go: "/trends.html#how" } ] },
-    { label: "Account", hint: "Pick up where you left off", kids: [
-      { label: "Sign in", go: "/account.html#signin" },
-      { label: "Create account", go: "/account.html#register" },
-      { label: "What syncs", go: "/account.html#syncs" } ] },
-  ];
+const $ = id => document.getElementById(id);
 
-  const tips = [
-    "uPod isn't on the Play Store or the App Store. It's a file you install yourself.",
-    "Your browser will warn you about the APK. That warning shows for every APK ever downloaded.",
-    "Ask the Agent for a track, an album or a playlist. It shows which channel each result came from.",
-    "With an account, your playlists, lyrics and a compressed copy of your library follow you between devices.",
-    "uPod won't call a 128 kbps stream lossless just because it was re-encoded into a bigger file.",
-  ];
+/* ---------- scenes: image, which side is empty, dominant colour of that side ---------- */
+const SCENES = [
+  ["Gym","left","#b2f5e5"],["Vinyl","right","#df5726"],["Car","left","#00a2ae"],["Concert","right","#001a57"],
+  ["Kitchen","left","#fbc902"],["Rooftop","right","#dd7090"],["Library","left","#14461d"],["Runner","right","#fb870a"],
+  ["Bus","left","#faa60c"],["Punk","right","#c21d2c"],["Club","left","#6f22ee"],["Court","right","#0a78d7"],
+].map(([name, side, color], i) => ({ name, side, color, src: `scenes/${i + 1}.webp` }));
+const lum = h => { const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255); return .2126 * r + .7152 * g + .0722 * b; };
 
-  const $ = id => document.getElementById(id);
-  const menu = $("menu"), crumb = $("crumb");
-  let stack = [{ items: tree, sel: 0, label: "" }];
-  const top = () => stack[stack.length - 1];
+/* ---------- content helpers ---------- */
+const n = (tone, strong, text) => `<div class="n ${tone}">${strong ? `<b>${strong}</b> ` : ""}${text}</div>`;
+const steps = a => `<ol class="steps">${a.map(s => `<li><span>${s}</span></li>`).join("")}</ol>`;
+const btns = a => `<div class="btns">${a.map(([t, to, cls]) => `<button class="btn ${cls || ""}" data-to="${to}">${t}</button>`).join("")}</div>`;
+const SHA = "f651013249623e37af9ca49e133369b27af465e9cbb6a107be5cc32e741428ec";
+const ANDROID_NOTE = n("", "One more thing:", "Android blocks apps that didn't come from the Play Store until you say otherwise. It's two taps — the installing page walks through it for your exact Android version.");
+const REFUSED = (alt) => btns([["Make an account anyway", "ac-register", "go"], ["What does work", alt]]);
 
-  function render(animate) {
-    const { items, sel } = top();
-    menu.innerHTML = items.map((it, i) =>
-      `<li role="none"><button role="menuitem" data-i="${i}" aria-current="${i === sel}">
-        <span>${it.label}</span><small>${it.kids ? "›" : (it.hint || "")}</small></button></li>`
-    ).join("") + (stack.length > 1
-      ? `<li role="none"><button role="menuitem" data-i="back" aria-current="false"><span>‹ Back</span><small></small></button></li>` : "");
-    crumb.textContent = stack.slice(1).map(s => s.label).join("  ›  ");
-    menu.classList.toggle("enter", !!animate);
-  }
+/* ---------- device verdicts (wording from upod-web/public/js/detect.js and landing.js) ---------- */
+const DEV = {
+  android: { what: "You're on Android 14 phone", pill: ["yes", "Supported"], sub: "Android · 57.2 MB", status: "Android 14 · 64-bit · uPod 1.0 · 57.2 MB ready",
+    body: ANDROID_NOTE + btns([["Download for Android", "toast:Starts the APK download (uPod 1.0 · 57.2 MB)", "go"], ["How to install it", "in-android"]])
+      + `<p class="sum"><b>SHA-256</b> <code>${SHA}</code></p>` },
+  "android-unknown": { what: "You're on Android 13 phone", pill: ["caveat", "Worth reading"], sub: "Android · 57.2 MB", status: "Android 13 · 64-bit unconfirmed · worth reading",
+    body: n("warn", "Before you do:", "Your browser won't tell us whether this is a 64-bit device, and the APK is arm64-v8a only. Practically every Android phone from the last several years is 64-bit, so this will almost certainly be fine — and if it isn't, Android will simply decline to install it rather than break anything.")
+      + ANDROID_NOTE + btns([["Download for Android", "toast:Starts the APK download", "go"], ["How to install it", "in-android"]]) },
+  "android-old": { what: "uPod can't run on Android 6 phone", pill: ["no", "Not supported"], sub: "Here's exactly why, so you're not left guessing.", status: "Android 6 · not supported", no: 1,
+    body: n("bad", "Why not:", "uPod needs Android 7 or newer (API level 24), and this device reports Android 6. Android would refuse to install the APK rather than install a broken copy.")
+      + n("", "", "If this is a spare or older handset, uPod Desktop on a computer is the way in instead.") + REFUSED("in-source") },
+  "android-32": { what: "uPod can't run on Android 9 phone", pill: ["no", "Not supported"], sub: "Here's exactly why, so you're not left guessing.", status: "Android 9 · 32-bit · not supported", no: 1,
+    body: n("bad", "Why not:", "This device reports a 32-bit processor, and the uPod APK is built for arm64-v8a (64-bit ARM) only. That isn't a packaging oversight: uPod downloads music by running a real copy of yt-dlp, which means a bundled CPython, ffmpeg and quickjs as native libraries. Shipping every architecture would roughly triple the download for everyone else.")
+      + n("", "", "Almost every Android phone sold since about 2016 is 64-bit, so a newer handset will work.") + REFUSED("in-android") },
+  desktop: { what: "You're on Windows", pill: ["yes", "Supported"], sub: "Windows — nothing packaged yet, but there is a way in.", status: "Windows · supported · run from source",
+    body: n("warn", "No ready-made download yet:", "There's no packaged Windows build yet — upod-desktop runs from source (Electron) and has no installer packager configured. Running it from source works today; an .exe needs electron-builder adding first. In the meantime you can run it from source — the command is below.")
+      + `<pre><code>cd upod-desktop &amp;&amp; npm install &amp;&amp; npm start</code></pre>` + btns([["Running from source", "in-source", "go"]])
+      + `<p class="small">macOS and Linux get the same card with their own wording.</p>` },
+  chromeos: { what: "You're on ChromeOS", pill: ["caveat", "Worth reading"], sub: "Android · 57.2 MB", status: "ChromeOS · worth reading",
+    body: n("warn", "Before you do:", "ChromeOS can run Android apps, but only ones from the Play Store unless Linux or developer mode is switched on. uPod isn't on the Play Store, so the APK needs one of those turned on first — and some managed or school Chromebooks don't allow it at all.")
+      + n("", "", "With Linux (Crostini) enabled you can also run uPod Desktop, which is usually the easier of the two.")
+      + btns([["Download for Android", "toast:Starts the APK download", "go"], ["How to install it", "in-android"]]) },
+  ios: { what: "uPod can't run on iPhone", pill: ["no", "Not supported"], sub: "Here's exactly why, so you're not left guessing.", status: "iPhone · not supported", no: 1,
+    body: n("bad", "Why not:", "Regrettably, no — and not because of anything we can fix. uPod is distributed as a file you install yourself, and iOS has no equivalent: an app from outside the App Store needs a paid Apple developer account, has to be re-signed every seven days, and still can't be handed out as a download. uPod also has no iOS build at all — the project only has an Android target. And the part that matters most, downloading audio with yt-dlp, means running a bundled interpreter, which App Store rules don't allow in any case.")
+      + n("", "", "uPod Desktop runs on a Mac, though, and your library syncs — so an iPhone isn't a dead end for your account, only for the app.") + REFUSED("in-ios") },
+  console: { what: "uPod can't run on PlayStation 5", pill: ["no", "Not supported"], sub: "Here's exactly why, so you're not left guessing.", status: "PlayStation 5 · not supported", no: 1,
+    body: n("bad", "Why not:", "uPod can't run on PlayStation 5. There's no way to install your own software on one, and nothing to install even if there were — uPod is an Android app and a desktop app, and this is neither.")
+      + n("", "", "Open this page on a phone or a computer and it'll sort you out.") + REFUSED("in-android")
+      + `<p class="small">TVs get the same card.</p>` },
+  unknown: { what: "You're on an unknown device", pill: ["caveat", "Worth reading"], sub: "", status: "Unknown device · worth reading",
+    body: n("warn", "Before you do:", "We can't tell what this device is, which usually means a browser that hides it on purpose — fair enough. uPod runs on Android 7+ (64-bit) and on Windows, macOS and Linux.")
+      + n("", "", "Pick whichever of those you're on from the list below.") + btns([["Every version", "dl-versions", "go"]]) },
+};
+const devPage = k => () => { const d = DEV[k];
+  return `<div class="dev"><span class="what">${d.what}</span><span class="pill ${d.pill[0]}">${d.pill[1]}</span>${d.sub ? `<span class="sub">${d.sub}</span>` : ""}</div>${d.body}`; };
 
-  function move(d) {
-    const t = top(), n = t.items.length + (stack.length > 1 ? 1 : 0);
-    t.sel = (t.sel + d + n) % n;
-    render(false);
-  }
+/* ---------- account (sample account) ---------- */
+const authForm = (mode, msg) => `
+  <h1>Pick up where you left off</h1>
+  <p class="lede">An account keeps your playlists, your lyrics and a compressed copy of your library, so a new phone or a second computer starts out as yours rather than empty.</p>
+  <div class="tabs" role="tablist"><button class="tab" role="tab" data-to="ac-signin" aria-selected="${mode === "signin"}">Sign in</button><button class="tab" role="tab" data-to="ac-register" aria-selected="${mode === "register"}">Create an account</button></div>
+  <form id="auth" novalidate>
+    <div class="field"><label for="email">Email</label><input type="email" id="email" autocomplete="email"${msg ? ` value="you@example.com"` : ""}></div>
+    <div class="field"><label for="pw">Password</label><input type="password" id="pw" autocomplete="${mode === "signin" ? "current-password" : "new-password"}">
+      ${mode === "register" ? `<span class="hint">At least 10 characters. Length beats punctuation.</span>` : ""}</div>
+    ${msg || ""}
+    <div class="btns"><button class="btn go" type="submit">${mode === "signin" ? "Sign in" : "Create account"}</button></div>
+  </form>
+  <hr><p class="small">The address is only ever used to identify the account — there's no mail to send and nothing to unsubscribe from. Passwords are stored as scrypt hashes, so a copy of the database isn't a copy of your password.</p>`;
 
-  function open(i) {
-    const t = top();
-    if (i === "back" || i === t.items.length) return back();
-    t.sel = i;
-    const it = t.items[i];
-    if (it.kids) { stack.push({ items: it.kids, sel: 0, label: it.label }); render(true); return; }
-    toast(`Would go to ${it.go}`);
-    render(false);
-  }
+const ITEMS = [["Night bus home · Lowfield", "Audio", "2.1 MB"], ["Copper sky · Ada Renn", "Audio", "3.4 MB"], ["Copper sky · Ada Renn", "Lyrics", "2 KB"], ["Paper hearts · The Wending", "Audio", "3.9 MB"], ["Paper hearts · The Wending", "Art", "188 KB"], ["Slow river · Moss & Tide", "Audio", "4.2 MB"]];
+const dash = ({ used = "1.31 GB", pct = 65, empty = false, armed = false } = {}) => `
+  <div class="dev"><span class="what" style="font-size:26px">you@example.com</span><button class="btn" data-to="ac-signin" style="margin-left:auto">Sign out</button>
+    <span class="sub">Account made 11/02/2026 · ${empty ? "0 items" : "214 items"} stored</span></div>
+  <h2>Storage</h2>
+  <p style="margin:0">${empty ? "0 B" : used} of 2 GB used${pct > 90 ? " — nearly full. New uploads will start being refused." : ""}</p>
+  <div class="meter ${pct > 90 ? "full" : ""}"><i style="width:${empty ? 0 : pct}%"></i></div>
+  ${empty ? n("", "", "Nothing uploaded yet. Sign in from uPod on a device and it'll fill up.") :
+  `<div class="rows">${[["Compressed audio", "186 items", pct > 90 ? "1.82 GB" : "1.27 GB"], ["Lyrics", "22 items", "380 KB"], ["Artwork", "6 items", "41 MB"]].map(([a, b, c]) => `<div class="row"><span></span><span><span class="nm">${a}</span><span class="mt">${b}</span></span><span class="mt">${c}</span></div>`).join("")}</div>`}
+  <h2>Your library here</h2><p>What this account is currently holding for you.</p>
+  ${empty ? `<div class="empty">Nothing stored here yet.<br><span class="small">Sign in from uPod on your phone or computer and your playlists and lyrics will appear here.</span></div>` :
+  `<div class="rows">${ITEMS.map(([t, k, s]) => `<div class="row"><span class="mt">${k}</span><span><span class="nm">${t}</span><span class="mt">14/12/2026 · ${s}</span></span><span></span></div>`).join("")}</div><p class="small">…and 208 more. Sample account.</p>`}
+  <h2>Connecting a device</h2>
+  <p>In uPod, open <span class="path">Settings › Account</span> and sign in with the same details. It'll offer to pull down whatever this account is holding.</p>
+  <p class="small">This server is at <code>https://upod.example</code> — the app asks for that, so a self-hosted server works the same way as this one.</p>
+  <h2 style="color:var(--bad)">Delete this account</h2>
+  <p>Removes the account, every blob stored against it, and all of its sessions. Immediate, and not reversible. Your own device keeps its music either way — nothing here is your only copy.</p>
+  <div class="btns"><button class="btn danger" data-to="${armed ? "ac-deleted" : "ac-delete-armed"}">${armed ? "Click again to confirm — this can't be undone" : "Delete everything"}</button></div>`;
 
-  function back() { if (stack.length > 1) { stack.pop(); render(true); } }
+/* ---------- trends (made-up artists) ---------- */
+const TR = [["Ada Renn", "up", 41, "6 weeks running · was 3", 28, 9, 12], ["Lowfield", "new", 33, "", 19, 4, null], ["The Wending", "up", 27, "3 weeks running · was 5", 27, 11, 31], ["Mira Sol", "steady", 22, "9 weeks running · was 4", 14, 6, 7], ["Moss & Tide", "down", 15, "2 weeks running · was 2", 0, 3, null]];
+const GLYPH = { up: "▲", down: "▼", steady: "–", new: "•" };
+const trendRows = () => `<div class="rows">${TR.map(([nm, t, m, run, chk, mv, ch], i) => `<div class="row"><span class="rk">${i + 1}</span><span><span class="nm">${nm}</span>
+  <span class="mt"><span class="${t === "up" ? "up" : ""}">${GLYPH[t]}</span> ${m} videos this week that aren't music${run ? " · " + run : ""}</span>
+  <span class="mt" style="opacity:.8">${chk ? `${chk} of them checked properly` : "none checked — judged on titles alone"} · ${mv} music videos ignored${ch ? ` · chart #${ch}` : ""}</span></span><span class="big">${m}</span></div>`).join("")}</div>`;
+const trIntro = `<h1>Who people are talking about</h1><p class="lede">Not a chart. This counts how often an artist's name turns up on YouTube in videos that <b>aren't music</b> — interviews, reactions, breakdowns, podcasts, news.</p>`;
 
-  let tt;
-  function toast(msg) { const el = $("toast"); el.textContent = msg; el.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => el.classList.remove("on"), 1800); }
+/* ---------- every screen ---------- */
+const S = {};
+const add = (id, group, name, parent, html, extra = {}) => S[id] = { id, group, name, parent, html, ...extra };
+const M = (id, group, name, parent, items) => add(id, group, name, parent, null, { items });
 
-  menu.addEventListener("click", e => {
-    const b = e.target.closest("button"); if (!b) return;
-    open(b.dataset.i === "back" ? "back" : +b.dataset.i);
+M("home", "Menus", "Main menu", null, [
+  ["Download", "menu-download", "Get uPod for this device"], ["Installing", "menu-installing", "Step by step"],
+  ["Trending", "menu-trending", "Who people are talking about"], ["Account", "menu-account", "Pick up where you left off"]]);
+M("menu-download", "Menus", "Download", "home", [["This device", "dl-android"], ["Every version", "dl-versions"], ["What it does", "dl-what"], ["Honest notes", "dl-notes"]]);
+M("menu-installing", "Menus", "Installing", "home", [["Android", "in-android"], ["Windows", "in-windows"], ["macOS", "in-macos"], ["Linux", "in-linux"], ["iPhone & iPad", "in-ios"], ["From source", "in-source"]]);
+M("menu-trending", "Menus", "Trending", "home", [["This week", "tr-week"], ["How it's counted", "tr-how"]]);
+M("menu-account", "Menus", "Account", "home", [["Sign in", "ac-signin"], ["Create account", "ac-register"], ["What syncs", "ac-syncs"]]);
+
+[["android", "This device: Android, ready"], ["android-unknown", "This device: Android, 64-bit unconfirmed"], ["android-old", "This device: Android 6 or older"], ["android-32", "This device: 32-bit Android"],
+ ["desktop", "This device: Windows, macOS, Linux"], ["chromeos", "This device: ChromeOS"], ["ios", "This device: iPhone or iPad"], ["console", "This device: console or TV"], ["unknown", "This device: can't tell"]]
+  .forEach(([k, name]) => add("dl-" + k, "Download", name, "menu-download", devPage(k), { crumb: "Download  ›  This device", dev: k }));
+add("dl-versions", "Download", "Every version", "menu-download", () => `<h1>Every version</h1><p>If you're downloading for a different device than the one you're reading this on.</p>
+  <div class="alts">${[["Android", "57.2 MB · ready", "toast:Starts the APK download", 1], ["Windows", "10 or 11 · from source", "in-source"], ["macOS", "Apple silicon or Intel · from source", "in-source"], ["Linux", "x86-64 · from source", "in-source"], ["iPhone & iPad", "Not possible — why", "in-ios"]]
+  .map(([b, s, to, cur]) => `<button class="alt ${cur ? "cur" : ""}" data-to="${to}"><b>${b}</b><span>${s}</span></button>`).join("")}</div>`);
+add("dl-what", "Download", "What it does", "menu-download", () => `<h1>What it does</h1>
+  <p><b>Plays your own files.</b> Points at a folder and reads it — tags, artwork, lyrics and all. No importing, no library it keeps hostage.</p>
+  <p><b>Finds and fetches.</b> Ask its Agent for a track, an album or a playlist; it searches, shows you which channel each result came from, and downloads the one you approve.</p>
+  <p><b>Cleans up after itself.</b> New arrivals get a naming and artwork pass before they join the library.</p>
+  <p><b>Carries on where you left off.</b> With an account, your playlists, lyrics and a compressed copy of your library follow you between devices.</p>
+  ${btns([["Download", "dl-android", "go"]])}`);
+add("dl-notes", "Download", "Honest notes", "menu-download", () => `<h1>Honest notes</h1>
+  <p>uPod isn't on the Play Store or the App Store, and isn't going to be. It's distributed as a file you install yourself, which is why the Android page has a few extra steps.</p>
+  <p>It has no iOS version and can't have one — <a href="#in-ios">the reasons are here</a>, and they aren't ours to fix.</p>
+  <p>Downloads come from whatever the source actually serves. uPod won't claim a 128 kbps stream is lossless just because it re-encoded it into a bigger file.</p>`);
+
+add("in-android", "Installing", "Android", "menu-installing", () => `<h1>Installing on Android</h1>
+  <p class="lede">Android refuses to install an app from outside the Play Store until you allow the specific app that handed you the file — your browser, usually. The permission is per-app and it sticks, so this is a one-time thing.</p>
+  ${n("", "Which set of steps?", "Android changed how this works in version 8. Pick whichever matches what you see — if you're not sure, try the first set and look for the wording in step 3.")}
+  <h3>Android 8 and newer (almost certainly you)</h3>
+  ${steps(["Tap the download on <a href=\"#dl-android\">the download page</a>. Your browser will warn you the file could be harmful — that warning appears for every APK ever downloaded. Choose <b>Download anyway</b>.", "Open it, from the notification shade or from <span class=\"path\">Files › Downloads</span>.", "Android will say <b>\"For your security, your phone isn't allowed to install unknown apps from this source\"</b>. Tap <b>Settings</b> on that dialog — it takes you straight to the right screen.", "Turn on <b>Allow from this source</b>, then press back.", "Tap <b>Install</b>. If Play Protect offers to scan it, let it — it'll come back clean.", "Open uPod. It will ask for <b>All files access</b>: that's how it reads your music folder. Without it there's no library."])}
+  <h3>Android 7 (the oldest version uPod supports)</h3>
+  ${steps(["Go to <span class=\"path\">Settings › Security</span>.", "Turn on <b>Unknown sources</b>. On Android 7 this is one global switch rather than per-app.", "Download and open the APK, then tap <b>Install</b>.", "Turn <b>Unknown sources</b> back off afterwards if you'd rather."])}
+  <h3>If the installer refuses outright</h3>
+  <p><b>"App not installed"</b> with no other explanation is usually one of three things: an older uPod signed with a different key (uninstall it first, after backing up in <span class="path">Settings › Export</span>), not enough free space (the APK is around 57 MB and wants roughly double that while installing), or a 32-bit or x86 device.</p>
+  <h3>Why it's this big</h3>
+  <p>Most of the APK isn't uPod. It's a real copy of yt-dlp, with the CPython interpreter and ffmpeg it needs, so downloading a track works on the phone itself rather than through somebody's server.</p>`);
+add("in-windows", "Installing", "Windows", "menu-installing", () => `<h1>Installing on Windows</h1>
+  <p class="lede">Packaged installers aren't built yet (see <a href="#in-source">running from source</a>, which works today). When one exists, this is what Windows will do about it.</p>
+  ${steps(["Download the <span class=\"path\">.exe</span>. Edge or Chrome may say it \"isn't commonly downloaded\" — that's a reputation score, not a scan result. Choose <b>Keep</b>.", "Run it. <b>Windows protected your PC</b> appears, because the build isn't signed with a certificate.", "Click <b>More info</b>, then <b>Run anyway</b>. Without clicking \"More info\" there is no way through that dialog.", "If Windows Defender quarantines it, restore it from <span class=\"path\">Virus &amp; threat protection › Protection history</span>."])}
+  ${n("warn", "Why the warnings:", "a code-signing certificate that satisfies SmartScreen costs a few hundred pounds a year and has to be renewed. The honest trade is an unsigned build and a page that tells you exactly which dialogs to expect.")}`);
+add("in-macos", "Installing", "macOS", "menu-installing", () => `<h1>Installing on macOS</h1>
+  <p class="lede">Packaged builds aren't made yet (see <a href="#in-source">running from source</a>). When they are, Gatekeeper will have opinions.</p>
+  ${steps(["Open the <span class=\"path\">.dmg</span> and drag uPod into <b>Applications</b>.", "Double-clicking it will fail: <b>\"uPod can't be opened because Apple cannot check it for malicious software\"</b>.", "Right-click (or Control-click) the app and choose <b>Open</b>, then <b>Open</b> again on the dialog.", "On macOS 15 and later even that may not appear. Go to <span class=\"path\">System Settings › Privacy &amp; Security</span>, scroll down, and click <b>Open Anyway</b>."])}
+  ${n("warn", "Why:", "getting rid of that dialog means notarising the app with Apple, which requires a paid Apple Developer account. Same trade as Windows.")}`);
+add("in-linux", "Installing", "Linux", "menu-installing", () => `<h1>Installing on Linux</h1>
+  <p class="lede">Linux is the one that doesn't fight you. Packaged builds still aren't made yet — <a href="#in-source">source</a> is the route today.</p>
+  ${steps(["Download the <span class=\"path\">.AppImage</span>.", "Make it executable: <code>chmod +x uPod-*.AppImage</code> — or in a file manager, Properties › Permissions › \"Allow executing file as program\".", "Run it. No warnings, no dialogs.", "For a launcher entry and icon: <code>upod-desktop/scripts/install-desktop-integration.sh</code>."])}
+  <p class="small">A <span class="path">.deb</span> would install with <code>sudo apt install ./uPod-*.deb</code> when one is built.</p>`);
+add("in-ios", "Installing", "iPhone & iPad", "menu-installing", () => `<h1>iPhone and iPad</h1>
+  ${n("bad", "uPod can't run on iOS, and we can't make it.", "This isn't a \"not yet\" — it's four separate walls, any one of which would be enough on its own.")}
+  <p><b>1. There's no way to hand you a file.</b> An app from outside the App Store needs a paid Apple Developer account, has to be re-signed every seven days, and still can't simply be downloaded from a page like this one.</p>
+  <p><b>2. There's no iOS build to hand you.</b> uPod is a Capacitor app with only the Android platform added.</p>
+  <p><b>3. The part that matters most isn't allowed.</b> uPod downloads music by running a real copy of yt-dlp — a bundled Python interpreter executing downloaded code. App Store rules prohibit exactly that.</p>
+  <p><b>4. The files wouldn't go anywhere useful.</b> iOS has no shared music folder for an app to read.</p>
+  <h3>What you can still do</h3>
+  <p>uPod Desktop runs on a Mac. <a href="#ac-register">An account</a> keeps your playlists, lyrics and a compressed copy of your library, so an iPhone in your pocket doesn't cost you your library — only the player.</p>`);
+add("in-source", "Installing", "From source", "menu-installing", () => `<h1>Running from source</h1>
+  <p class="lede">The honest current answer for all three desktop platforms: uPod Desktop is an Electron app and nothing packages it into an installer yet. Running it from source is a handful of commands.</p>
+  <pre><code>git clone &lt;the uPod repository&gt;
+cd upod/upod-desktop
+npm install
+npm run setup     # fetches yt-dlp for your platform
+npm start</code></pre>
+  <p>You'll need Node.js 20 or newer. <code>npm run setup</code> is the step people skip — without it there's no yt-dlp and downloads fail with a clear message saying so.</p>
+  ${n("", "Wanting an installer instead?", "It needs <code>electron-builder</code> adding to <span class=\"path\">upod-desktop/package.json</span>. Drop the builds into <span class=\"path\">upod-web/releases/</span>, re-run <code>node upod-web/scripts/build-manifest.mjs</code>, and the download buttons light up on their own.")}`);
+
+add("tr-week", "Trending", "This week", "menu-trending", () => `${trIntro}<h2>Week 51</h2><p>5 artists, counted 15/12/2026, 03:12. Ranked by how much of the conversation each one is, not by sales.</p>${trendRows()}<p class="sample">Sample data with made-up artists.</p>`);
+add("tr-loading", "Trending", "This week: loading", "menu-trending", () => `${trIntro}<div class="empty"><span class="spin"></span> Loading…</div>`);
+add("tr-notyet", "Trending", "This week: worker hasn't run", "menu-trending", () => `${trIntro}${n("warn", "The worker hasn't run yet.", "It starts on its own the first time somebody <a href=\"#ac-register\">creates an account</a> here, and then weekly after that. You can also run it by hand: <code>node upod-web/server/trends/worker.mjs --once</code>")}`);
+add("tr-empty", "Trending", "This week: nobody found", "menu-trending", () => `${trIntro}${n("warn", "The worker ran, but nobody came back with any mentions.", "That usually means yt-dlp couldn't reach YouTube, or every candidate only had music videos this week. The run finished 15/12/2026, 03:12.")}`);
+add("tr-offline", "Trending", "This week: server unreachable", "menu-trending", () => `${trIntro}${n("bad", "Couldn't reach the server.", "This page needs the uPod Web server running — the download page works without it, but trends don't.")}`);
+add("tr-how", "Trending", "How it's counted", "menu-trending", () => `<h1>How the counting works</h1>
+  <p><b>Two searches per artist.</b> YouTube's own "this week" filter narrows it down, then one batch lookup fetches the real category of the top results.</p>
+  <p><b>Categories decide, not titles.</b> An interview comes back as <code>Entertainment</code> or <code>People &amp; Blogs</code>; a release comes back as <code>Music</code>. The category leads and the title only breaks ties.</p>
+  <p><b>Their own uploads never count.</b> An artist's channel and their auto-generated "– Topic" channel are music by definition.</p>
+  <p><b>Results that don't name the artist are dropped</b> before anything is spent on them.</p>
+  <p><b>Weeks are counted separately.</b> A streak is consecutive weeks with at least one mention, and a gap ends it.</p>
+  ${n("", "Honest about the sample:", "each row shows how many of its videos were checked properly against the rest, which were judged on their title alone.")}`);
+
+add("ac-checking", "Account", "Checking session", "menu-account", () => `<div class="dev"><span class="spin"></span><span class="what" style="font-size:26px">Checking…</span></div>`);
+add("ac-signin", "Account", "Sign in", "menu-account", () => authForm("signin"));
+add("ac-signin-error", "Account", "Sign in: wrong details", "menu-account", () => authForm("signin", n("bad", "", "That email and password don't match.")));
+add("ac-register", "Account", "Create account", "menu-account", () => authForm("register"));
+add("ac-register-taken", "Account", "Create account: address taken", "menu-account", () => authForm("signin", n("warn", "", "There's already an account with that address — try signing in.")));
+add("ac-syncs", "Account", "What syncs", "menu-account", () => `<h1>What actually syncs</h1>
+  <p><b>Playlists</b> — names, order, and which tracks are in them.</p>
+  <p><b>Lyrics</b> — the <code>.lrc</code> files uPod fetched or you edited, timings included.</p>
+  <p><b>Compressed audio</b> — a smaller copy of each track, so a new device has something to play straight away. Not your masters: these are for continuity, not backup.</p>
+  <p><b>Artwork, settings and listening stats</b> — covers you've replaced, your theme and accent, your equaliser, and play counts.</p>
+  ${n("", "What doesn't:", "your original files. A 2 GB allowance wouldn't hold most libraries at full quality, and pretending otherwise would mean silently dropping tracks.")}
+  ${btns([["Create account", "ac-register", "go"], ["Sign in", "ac-signin"]])}`);
+add("ac-dash", "Account", "Signed in", "menu-account", () => dash(), { crumb: "Account" });
+add("ac-dash-empty", "Account", "Signed in: nothing uploaded", "menu-account", () => dash({ empty: true }), { crumb: "Account" });
+add("ac-dash-full", "Account", "Signed in: storage nearly full", "menu-account", () => dash({ used: "1.86 GB", pct: 93 }), { crumb: "Account" });
+add("ac-delete-armed", "Account", "Delete: click again to confirm", "menu-account", () => dash({ armed: true }), { crumb: "Account" });
+add("ac-deleted", "Account", "After deleting", "menu-account", () => authForm("signin", n("good", "", "That account and everything in it is gone.")));
+
+/* ---------- state ---------- */
+const st = { id: "home", sel: {}, scene: 9, auto: true, dev: null };
+let approved = {};
+try { approved = JSON.parse(localStorage.getItem("upod-signoff") || "{}"); } catch {}
+
+const TIPS = [
+  "uPod isn't on the Play Store or the App Store. It's a file you install yourself.",
+  "Your browser will warn you about the APK. That warning shows for every APK ever downloaded.",
+  "Ask the Agent for a track, an album or a playlist. It shows which channel each result came from.",
+  "With an account, your playlists, lyrics and a compressed copy of your library follow you between devices.",
+  "uPod won't call a 128 kbps stream lossless just because it was re-encoded into a bigger file.",
+];
+
+/* ---------- slideshow ---------- */
+$("slides").innerHTML = SCENES.map((s, i) => `<div class="slide" data-i="${i}" data-side="${s.side}" style="background-image:url(${s.src})"></div>`).join("");
+$("dots").innerHTML = SCENES.map((s, i) => `<button data-scene="${i}" aria-label="${s.name}"></button>`).join("");
+$("idx-scenes").innerHTML = SCENES.map((s, i) => `<button data-scene="${i}" aria-label="${s.name}" title="${s.name}" style="background-image:url(${s.src})"></button>`).join("");
+
+let lastSwap = Date.now();
+function showScene(i) {
+  const s = SCENES[i], root = document.documentElement;
+  st.scene = i; lastSwap = Date.now();
+  document.querySelectorAll(".slide").forEach(el => {
+    const on = +el.dataset.i === i;
+    if (on && !el.classList.contains("on")) { el.style.animation = "none"; void el.offsetWidth; el.style.animation = ""; }
+    el.classList.toggle("on", on);
   });
-  menu.addEventListener("mousemove", e => {
-    const b = e.target.closest("button"); if (!b) return;
-    const i = b.dataset.i === "back" ? top().items.length : +b.dataset.i;
-    if (i !== top().sel) { top().sel = i; render(false); }
-  });
-  addEventListener("keydown", e => {
-    if (e.key === "ArrowDown" || e.key === "s") { move(1); e.preventDefault(); }
-    else if (e.key === "ArrowUp" || e.key === "w") { move(-1); e.preventDefault(); }
-    else if (e.key === "Enter" || e.key === " " || e.key === "ArrowRight") { open(top().sel); e.preventDefault(); }
-    else if (e.key === "Escape" || e.key === "Backspace" || e.key === "ArrowLeft") { back(); e.preventDefault(); }
-  });
-  // swipe/scroll wheel steps through items, like a click wheel
-  let acc = 0;
-  addEventListener("wheel", e => { acc += e.deltaY; if (Math.abs(acc) > 60) { move(Math.sign(acc)); acc = 0; } }, { passive: true });
+  document.querySelectorAll("[data-scene]").forEach(b => b.setAttribute("aria-current", +b.dataset.scene === i));
+  root.style.setProperty("--scene", s.color);
+  root.classList.toggle("light", lum(s.color) > .55);
+  root.classList.toggle("dark", lum(s.color) < .1);
+  const scene = $("scene");
+  if (scene.dataset.side !== s.side) {
+    $("panel").classList.add("hide");
+    setTimeout(() => { scene.dataset.side = s.side; $("panel").classList.remove("hide"); }, 300);
+  }
+}
+// On content screens only scenes with the same empty side come up, so the text never jumps across.
+function nextScene() {
+  const page = !S[st.id].items, side = SCENES[st.scene].side;
+  for (let k = 1; k <= SCENES.length; k++) {
+    const j = (st.scene + k) % SCENES.length;
+    if (!page || SCENES[j].side === side) return showScene(j);
+  }
+}
+setInterval(() => { if (st.auto && !document.hidden && Date.now() - lastSwap > 7500) nextScene(); }, 500);
 
-  // tips + fake load progress (the real one would follow library scan progress)
-  let ti = 0;
-  const showTip = () => { $("tip").innerHTML = `<b>TIP</b>${tips[ti++ % tips.length]}`; };
-  showTip(); setInterval(showTip, 6000);
-  let p = 0;
-  const step = () => {
-    p = Math.min(100, p + Math.random() * 9);
-    $("fill").style.width = p + "%";
-    $("pct").textContent = p < 100 ? `Checking your device ${Math.floor(p)}%` : "Android 14 · 64-bit · uPod 1.0 · 57.2 MB ready";
-    if (p < 100) setTimeout(step, 220);
-  };
-  step();
+/* ---------- rendering ---------- */
+const trail = id => { const t = []; for (let s = S[id]; s; s = S[s.parent]) t.unshift(s); return t; };
+const rowsOf = sc => sc.items.concat(sc.parent ? [["‹ Back", sc.parent]] : []);
 
+function render(animate = true) {
+  const sc = S[st.id], isMenu = !!sc.items;
+  $("scene").classList.toggle("page-mode", !isMenu);
+  $("menu").hidden = !isMenu; $("sheet").hidden = isMenu;
+  $("crumb").textContent = sc.crumb || trail(st.id).slice(1).map(s => s.name.replace(/:.*/, "")).join("  ›  ");
+  if (isMenu) {
+    const sel = st.sel[st.id] ?? 0;
+    $("menu").innerHTML = rowsOf(sc).map(([label, to, hint], i) =>
+      `<li role="none"><button role="menuitem" data-to="${to}" data-i="${i}" aria-current="${i === sel}"><span>${label}</span><small>${hint || (S[to]?.items ? "›" : "")}</small></button></li>`).join("");
+    $("menu").classList.toggle("enter", animate);
+  } else {
+    $("sheet").innerHTML = sc.html();
+    $("sheet").scrollTop = 0;
+  }
+  setDev(sc.dev || st.dev || "android");
+  $("keys").innerHTML = isMenu
+    ? `<span><kbd>↑</kbd><kbd>↓</kbd>Select</span><span><kbd>Enter</kbd>Open</span>${sc.parent ? "<span><kbd>Esc</kbd>Back</span>" : ""}`
+    : `<span><kbd>↑</kbd><kbd>↓</kbd>Scroll</span><span><kbd>Esc</kbd>Back</span>`;
+  document.querySelectorAll("#idx-list [data-to]").forEach(b => b.setAttribute("aria-current", b.dataset.to === st.id));
+}
+
+function go(id, push = true) {
+  if (id.startsWith("toast:")) return toast(id.slice(6));
+  if (!S[id]) return;
+  const from = S[st.id];
+  if (from?.items) { const i = rowsOf(from).findIndex(r => r[1] === id); if (i >= 0) st.sel[st.id] = i; }
+  st.id = id;
+  if (push && location.hash.slice(1) !== id) history.replaceState(null, "", "#" + id);
   render(true);
+}
+const back = () => { const p = S[st.id].parent; if (p) go(p); };
+function move(d) {
+  const sc = S[st.id];
+  if (!sc.items) { $("sheet").scrollBy({ top: d * 120, behavior: "smooth" }); return; }
+  const len = rowsOf(sc).length;
+  st.sel[st.id] = ((st.sel[st.id] ?? 0) + d + len) % len;
+  render(false);
+}
+
+/* ---------- device check in the bottom bar ---------- */
+let prog = 0, ptimer;
+function setDev(k) {
+  if (st.dev === k) return;
+  st.dev = k; prog = 0; clearTimeout(ptimer);
+  const d = DEV[k];
+  const tick = () => {
+    prog = Math.min(100, prog + 12 + Math.random() * 14);
+    $("fill").style.width = prog + "%";
+    $("status").textContent = prog < 100 ? `Checking your device ${Math.floor(prog)}%` : d.status;
+    $("status").classList.toggle("no", prog >= 100 && !!d.no);
+    if (prog < 100) ptimer = setTimeout(tick, 160);
+  };
+  tick();
+}
+
+let tt;
+function toast(msg) { const el = $("toast"); el.textContent = msg; el.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => el.classList.remove("on"), 2200); }
+
+/* ---------- index / sign-off ---------- */
+function buildIndex() {
+  const groups = {};
+  Object.values(S).forEach(s => (groups[s.group] ||= []).push(s));
+  $("idx-list").innerHTML = Object.entries(groups).map(([g, list]) => `<h4>${g}</h4>` + list.map(s =>
+    `<div class="it"><input type="checkbox" id="ok-${s.id}" data-id="${s.id}" ${approved[s.id] ? "checked" : ""} aria-label="Approve ${s.name}"><button data-to="${s.id}">${s.name}</button></div>`).join("")).join("");
+  count();
+}
+const count = () => { $("idx-count").textContent = `${Object.values(approved).filter(Boolean).length}/${Object.keys(S).length}`; };
+const openIdx = o => { $("idx").classList.toggle("open", o); $("idx-btn").setAttribute("aria-expanded", o); };
+
+/* ---------- events ---------- */
+document.addEventListener("click", e => {
+  const a = e.target.closest("a[href^='#']");
+  if (a) { e.preventDefault(); go(a.getAttribute("href").slice(1)); return; }
+  const sc = e.target.closest("[data-scene]");
+  if (sc) { showScene(+sc.dataset.scene); return; }
+  const b = e.target.closest("[data-to]");
+  if (b) { go(b.dataset.to); if (b.closest("#idx-list") && innerWidth < 760) openIdx(false); }
+});
+document.addEventListener("submit", e => { e.preventDefault(); go("ac-dash"); });
+$("menu").addEventListener("mousemove", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  const i = +b.dataset.i; if (i !== (st.sel[st.id] ?? 0)) { st.sel[st.id] = i; render(false); }
+});
+$("logo").addEventListener("click", () => go("home"));
+addEventListener("keydown", e => {
+  if (e.target.matches("input")) { if (e.key === "Escape") e.target.blur(); return; }
+  if ($("idx").classList.contains("open")) { if (e.key === "Escape") openIdx(false); return; }
+  const sc = S[st.id];
+  if (e.key === "ArrowDown") { move(1); e.preventDefault(); }
+  else if (e.key === "ArrowUp") { move(-1); e.preventDefault(); }
+  else if (sc.items && (e.key === "Enter" || e.key === "ArrowRight")) { go(rowsOf(sc)[st.sel[st.id] ?? 0][1]); e.preventDefault(); }
+  else if (e.key === "Escape" || e.key === "Backspace" || (e.key === "ArrowLeft" && sc.items)) { back(); e.preventDefault(); }
+});
+let acc = 0;
+$("menu").addEventListener("wheel", e => { acc += e.deltaY; if (Math.abs(acc) > 60) { move(Math.sign(acc)); acc = 0; } e.preventDefault(); }, { passive: false });
+addEventListener("hashchange", () => { const h = location.hash.slice(1); if (S[h] && h !== st.id) go(h, false); });
+
+$("idx-btn").addEventListener("click", () => openIdx(!$("idx").classList.contains("open")));
+$("idx-close").addEventListener("click", () => openIdx(false));
+$("idx-list").addEventListener("change", e => {
+  approved[e.target.dataset.id] = e.target.checked;
+  try { localStorage.setItem("upod-signoff", JSON.stringify(approved)); } catch {}
+  count();
+});
+$("idx-auto").addEventListener("click", () => { st.auto = !st.auto; $("idx-auto").textContent = `Slideshow: ${st.auto ? "on" : "off"}`; });
+$("idx-reset").addEventListener("click", () => { approved = {}; try { localStorage.removeItem("upod-signoff"); } catch {} buildIndex(); });
+$("idx-copy").addEventListener("click", async () => {
+  const lines = Object.values(S).map(s => `${approved[s.id] ? "[x]" : "[ ]"} ${s.group}: ${s.name}`).join("\n");
+  try { await navigator.clipboard.writeText(lines); toast("Sign-off list copied"); } catch { toast("Couldn't copy here"); }
+});
+
+let ti = 0;
+const showTip = () => { $("tip").innerHTML = `<b>TIP</b>${TIPS[ti++ % TIPS.length]}`; };
+showTip(); setInterval(showTip, 7000);
+
+/* boot */
+buildIndex();
+showScene(9);
+const start = location.hash.slice(1);
+st.id = S[start] ? start : "home";
+render(true);
 }
 </script>
 </body>
