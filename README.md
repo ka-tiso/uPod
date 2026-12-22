@@ -1,16 +1,39 @@
-# React + Vite
+# uPod — the desktop app
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+This branch is **the desktop app**: the same player as the phone, running
+under Electron instead of Android.
 
-Currently, two official plugins are available:
+## How it works
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Nothing is forked. `upod-desktop/` reuses the phone app's source as-is
+and answers every `@capacitor/*` import with a desktop shim of the same
+shape, so the React code never learns it moved. A change made for the
+phone arrives here on the next build.
 
-## React Compiler
+## Running it
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+```bash
+npm install
+cd upod-desktop
+npm install
+npm run setup   # fetches yt-dlp into upod-desktop/bin
+npm start
+```
 
-## Expanding the Oxlint configuration
+There is no packaged installer yet — it runs from source.
+`upod-desktop/scripts/install-desktop-integration.sh` adds an
+application-menu entry and icon on Linux.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+## Which branch is which
+
+| Branch | What is on it |
+|---|---|
+| `main` | The website, and the weekly billboard count that fills it |
+| `smartphone-mode` | The Android app |
+| `desktop-mode` | The same app on the desktop, under Electron |
+| `wip/*` | Parked, unfinished work. Nothing here is live |
+| `claude/*` | Old working branches, kept for history |
+
+The app source is deliberately identical on `smartphone-mode` and
+`desktop-mode`: a change made for the phone reaches the desktop on the
+next build. If you change one, change the other.
