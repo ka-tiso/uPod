@@ -7,6 +7,12 @@
 
 import { shortReason, verdictWord, deviceName, BUILD_NAME } from "./copy.js";
 
+// The repository every "the code" link on this site points at. It was
+// referenced twice below before it was ever declared, which threw a
+// ReferenceError part-way through painting Get uPod and About — and
+// because menu.js awaits the render, the Back button never arrived.
+const REPO_URL = "https://github.com/ka-tiso/uPod";
+
 const el = (tag, cls, text) => {
   const n = document.createElement(tag);
   if (cls) n.className = cls;
@@ -110,7 +116,9 @@ async function present(build) {
   }
 }
 
-export async function download(panel, v) {
+// 01 › This device. The one build that matters to whoever is reading,
+// and nothing else: "every version" is its own page now, one step away.
+export async function downloadDevice(panel, v) {
   head(panel, "Get uPod", "A music player you install yourself. No store, no subscription.");
   readout(panel, v);
 
@@ -139,14 +147,25 @@ export async function download(panel, v) {
     slot.appendChild(pre);
   }
 
-  const all = block(panel, "Every version");
+  const where = block(panel, "Where these come from");
+  where.appendChild(el("p", null, "The Android build is attached to a release on GitHub. The desktop runs from source — the steps are under How to Install."));
+  linkButton(buttons(where), "Releases on GitHub", `${REPO_URL}/releases`, { external: true });
+}
+
+// 01 › Every version. The whole table, for the person downloading on one
+// device to install on another.
+export async function downloadAll(panel) {
+  head(panel, "Every version", "What exists, for every platform uPod runs on.");
+
+  const all = block(panel, null);
   const g = el("div", "alts");
   const keys = ["android", "windows", "macos", "linux"];
+  const m = await manifest();
   const there = await Promise.all(keys.map((k) => present(m.builds?.[k])));
   for (const [i, key] of keys.entries()) {
     const ok = there[i];
     const tile = el("a", "alt");
-    tile.href = ok ? m.builds[key].file : "#install";
+    tile.href = ok ? m.builds[key].file : `#install-${key}`;
     tile.appendChild(el("b", null, BUILD_NAME[key]));
     tile.appendChild(el("span", null, ok ? `${m.builds[key].sizeLabel || "ready"} · from GitHub releases` : "From source — see How to Install"));
     g.appendChild(tile);
@@ -157,14 +176,13 @@ export async function download(panel, v) {
   // as an oversight instead of a decision.
   all.appendChild(el("div", "n bad", "iPhone: not possible. Apple allows no app that bundles a downloader like yt-dlp, and sideloading an unsigned app expires after seven days — so there is no iOS build and no way to offer one."));
 
-  const where = block(panel, "Where these come from");
-  where.appendChild(el("p", null, "The Android build is attached to a release on GitHub. The desktop runs from source — the steps are under How to Install."));
-  linkButton(buttons(where), "Releases on GitHub", `${REPO_URL}/releases`, { external: true });
+  linkButton(buttons(all), "Releases on GitHub", `${REPO_URL}/releases`, { external: true });
 }
 
 // --- 02 Billboard ----------------------------------------------------------
 
-export async function billboard(panel) {
+// 02 › This week. The board itself; the method is next door.
+export async function billboardWeek(panel) {
   head(panel, "The Billboard", "Who the internet keeps talking about. Not sales — conversation.");
 
   const host = el("div");
@@ -257,14 +275,24 @@ export async function billboard(panel) {
     rows.appendChild(row);
   }
   host.appendChild(rows);
+}
 
-  const how = block(host, "How this is counted");
-  facts(how, [
+// 02 › How it's counted. The method, on its own page, because the board
+// is the thing people came for and the method is the thing they ask
+// about second.
+export function billboardHow(panel) {
+  head(panel, "How it's counted", "A count of conversation, not of sales.");
+
+  facts(block(panel, null), [
     ["The seed.", "The Billboard Hot 100 says who is worth looking up this week."],
     ["The count.", "yt-dlp searches YouTube for videos naming them, and only videos that are not music count — talk, reaction, radio, podcast."],
     ["Their own uploads never count.", "An artist's channel is music by definition."],
     ["Weekly.", "A run every Monday, committed to the site. A week with no run leaves the last one standing."],
   ]);
+
+  const feeds = block(panel, "What it feeds");
+  feeds.appendChild(el("p", null, "The same count writes the suggestions the app's Agent opens with, so the chips you see in uPod are this week's board."));
+  linkButton(buttons(feeds), "See this week's board", "#billboard-week", { go: true });
 }
 
 // --- 03 How to Install ------------------------------------------------------
@@ -281,17 +309,23 @@ const STEPS = {
   linux: [["Run from source.", "cd upod-desktop && npm install && npm start"], ["Want a launcher?", "scripts/install-desktop-integration.sh adds the icon and menu entry."]],
 };
 
-export function install(panel, v) {
-  head(panel, "How to Install", "Not from a store, so there is one extra step. One.");
+// One platform, one page. The tab strip that used to sit here asked the
+// reader to find their own platform inside a page that had already
+// opened; the menu asks the same question one step earlier, where a
+// menu is the thing doing the asking.
+// BUILD_NAME names the file ("Android APK"), which reads wrong in a
+// heading — "Install on Android APK". These name the platform.
+const PLATFORM = { android: "Android", windows: "Windows", macos: "macOS", linux: "Linux" };
 
-  const pick = v.build && STEPS[v.build] ? v.build : "android";
-  const tabs = el("div", "tabs");
-  const body = el("div");
+export function installFor(key) {
+  return function installPlatform(panel, v) {
+    head(panel, `Install on ${PLATFORM[key]}`, "Not from a store, so there is one extra step. One.");
 
-  const paint = (key) => {
-    for (const t of tabs.children) t.setAttribute("aria-selected", String(t.dataset.k === key));
-    body.innerHTML = "";
-    const b = block(body, BUILD_NAME[key]);
+    // Only on the page for the device actually reading it — elsewhere the
+    // readout would be answering a question nobody asked.
+    if (v?.build === key) readout(panel, v);
+
+    const b = block(panel, null);
     const ol = el("ol", "steps");
     for (const [strong, rest] of STEPS[key]) {
       const li = el("li");
@@ -300,57 +334,60 @@ export function install(panel, v) {
       ol.appendChild(li);
     }
     b.appendChild(ol);
-  };
 
-  for (const key of Object.keys(STEPS)) {
-    const t = el("button", "tab", BUILD_NAME[key]);
-    t.type = "button";
-    t.dataset.k = key;
-    t.addEventListener("click", () => paint(key));
-    tabs.appendChild(t);
-  }
-  panel.appendChild(tabs);
-  panel.appendChild(body);
-  paint(pick);
+    if (key === "android") linkButton(buttons(b), "Get the APK", "#download-device", { go: true });
+    else linkButton(buttons(b), "Source on GitHub", REPO_URL, { external: true });
+  };
 }
 
-// --- 04 Account --------------------------------------------------------------
+// The fifth entry under How to Install, and the only one that is an
+// answer rather than a set of steps.
+export function installIos(panel) {
+  head(panel, "iPhone & iPad", "There is no build, and there is no way to make one.");
 
-// --- 05 About -----------------------------------------------------------------
+  facts(block(panel, null), [
+    ["The downloader is the problem.", "uPod bundles yt-dlp. Apple allows no app on the App Store that downloads media this way, so the store is closed to it."],
+    ["Sideloading expires.", "A free developer account signs an app for seven days. After that it stops opening until you plug it back into a Mac."],
+    ["It is not a missing feature.", "Nothing in uPod is waiting to be ported. The platform forbids the app, so there is no iOS version to wait for."],
+  ], "bad");
 
-export function about(panel) {
-  head(panel, "About uPod", "A music player that answers to you.");
+  const instead = block(panel, "What works instead");
+  instead.appendChild(el("p", null, "The billboard is a web page — it opens on an iPhone like anything else. For the player itself, uPod runs on Android and on the desktop."));
+  linkButton(buttons(instead), "Open the Billboard", "#billboard-week", { go: true });
+}
 
-  const what = block(panel, "What it is");
-  facts(what, [
-    ["Your files, your device.", "Point it at a folder. It reads tags, artwork and lyrics. Nothing is uploaded."],
-    ["It fetches.", "Ask its Agent for a track, an album or a playlist. It shows you the channel before it downloads."],
-    ["It tidies up.", "New arrivals get named and given artwork before joining the library."],
-    ["It stays yours.", "No account, no server, nothing watching what you play. The music never leaves the device."],
-  ]);
+// --- 04 Contribute ------------------------------------------------------------
 
-  const not = block(panel, "What it is not");
-  facts(not, [
-    ["Not in any store.", "It is a file you install yourself. That is the whole distribution model."],
-    ["Not on iOS.", "iOS cannot install it, and it has no iOS build."],
-    ["Not a subscription.", "There is nothing to pay and nothing to sign up for."],
-    ["Not a liar about quality.", "It reports what the source served, not what it re-encoded."],
-  ]);
+export function contributeSource(panel) {
+  head(panel, "Source code", "All of it, in one repository.");
 
-  const bb = block(panel, "The billboard");
-  bb.appendChild(el("p", null, "A weekly count of which artists people keep talking about in videos that are not music. It feeds the suggestions the Agent opens with."));
-
-  // --- Contribute ---------------------------------------------------------
-  const code = block(panel, "The code");
+  const code = block(panel, null);
   code.appendChild(el("p", null, "uPod is open and the whole of it is on GitHub — the app, the desktop port and this site."));
   linkButton(buttons(code), "ka-tiso/uPod on GitHub", REPO_URL, { go: true, external: true });
 
-  const how = block(panel, "Reporting something, or changing it");
-  facts(how, [
-    ["Found a bug?", "Open an issue. What you did, what happened, and which build — the version is on the Download page."],
+  facts(block(panel, "What is in it"), [
+    ["The app.", "React under Capacitor for Android, and the same source under Electron for the desktop."],
+    ["This site.", "Static HTML, CSS and ES modules. No framework and no build step."],
+    ["The count.", "The weekly billboard job, which runs on GitHub Actions and commits its answer."],
+  ]);
+}
+
+export function contributeIssue(panel) {
+  head(panel, "Report a problem", "What you did, what happened, and which build.");
+
+  facts(block(panel, null), [
+    ["Found a bug?", "Open an issue. What you did, what happened, and which build — the version is on the Get uPod page."],
     ["Fixed one?", "Fork it, branch from the branch your change belongs to, and open a pull request against that same branch."],
     ["Not sure where it goes?", "Open an issue first and say what you have in mind. That is cheaper than a pull request against the wrong branch."],
   ]);
+
+  const row = buttons(block(panel, null));
+  linkButton(row, "Open an issue", `${REPO_URL}/issues/new`, { go: true, external: true });
+  linkButton(row, "Existing issues", `${REPO_URL}/issues`, { external: true });
+}
+
+export function contributeBranches(panel) {
+  head(panel, "Branches & running it locally", "Which branch is which, and how to start it.");
 
   const branches = block(panel, "Which branch is which");
   facts(branches, [
@@ -359,6 +396,49 @@ export function about(panel) {
     ["desktop-mode", "The same app on the desktop, under Electron, with the native plugins shimmed."],
   ]);
   branches.appendChild(el("div", "small", "The two app branches share their source deliberately: a change made for the phone lands on the desktop on the next build. Keep them identical."));
+
+  const run = block(panel, "Running it locally");
+  const pre = el("pre");
+  pre.appendChild(el("code", null,
+    "git clone https://github.com/ka-tiso/uPod\n" +
+    "cd uPod\n\n" +
+    "# the desktop app\n" +
+    "git checkout desktop-mode\n" +
+    "npm install\n" +
+    "cd upod-desktop && npm install && npm run setup && npm start\n\n" +
+    "# this site — no build step, just serve it\n" +
+    "git checkout main\n" +
+    "npx serve upod-web/public"));
+  run.appendChild(pre);
+  run.appendChild(el("div", "small", "npm run setup fetches yt-dlp into upod-desktop/bin; without it the Agent cannot search or download."));
+}
+
+// --- 05 About -----------------------------------------------------------------
+
+export function aboutWhat(panel) {
+  head(panel, "What it is", "A music player that answers to you.");
+
+  facts(block(panel, null), [
+    ["Your files, your device.", "Point it at a folder. It reads tags, artwork and lyrics. Nothing is uploaded."],
+    ["It fetches.", "Ask its Agent for a track, an album or a playlist. It shows you the channel before it downloads."],
+    ["It tidies up.", "New arrivals get named and given artwork before joining the library."],
+    ["It stays yours.", "No account, no server, nothing watching what you play. The music never leaves the device."],
+  ]);
+
+  const bb = block(panel, "The billboard");
+  bb.appendChild(el("p", null, "A weekly count of which artists people keep talking about in videos that are not music. It feeds the suggestions the Agent opens with."));
+  linkButton(buttons(bb), "Open the Billboard", "#billboard-week", { go: true });
+}
+
+export function aboutNot(panel) {
+  head(panel, "What it isn't", "The four things people expect, and why none of them is here.");
+
+  facts(block(panel, null), [
+    ["Not in any store.", "It is a file you install yourself. That is the whole distribution model."],
+    ["Not on iOS.", "iOS cannot install it, and it has no iOS build."],
+    ["Not a subscription.", "There is nothing to pay and nothing to sign up for."],
+    ["Not a liar about quality.", "It reports what the source served, not what it re-encoded."],
+  ]);
 }
 
 // --- the locked view ------------------------------------------------------------
@@ -377,5 +457,5 @@ export function locked(panel, entry, g, v) {
     ["The Billboard.", "The full scoreboard, open to everyone."],
     ["About.", "What uPod is, in a page."],
   ]);
-  linkButton(buttons(can), "Open the Billboard", "#billboard", { go: true });
+  linkButton(buttons(can), "Open the Billboard", "#billboard-week", { go: true });
 }

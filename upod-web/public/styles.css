@@ -197,7 +197,11 @@ kbd{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 
 @media (max-width:760px),(max-aspect-ratio:1/1){
   .slide[data-side=right]{background-position:18% center}.slide[data-side=left]{background-position:82% center}
   [data-side] .veil{background:linear-gradient(180deg,transparent 25%,color-mix(in srgb,var(--scene),#000 45%) 72%,rgba(10,2,4,.9))}
-  [data-side] .panel{left:14px;right:14px;width:auto;bottom:178px;justify-content:flex-end;gap:12px}
+  /* 206px, not 178: the bar below is 195px tall once the tip wraps to
+     two lines, so at 178 the panel's last row sat 17px behind it. That
+     row used to be the final menu entry; with the menu nested it is
+     "‹ Back", and a way out you cannot tap is worse than a cramped one. */
+  [data-side] .panel{left:14px;right:14px;width:auto;bottom:206px;justify-content:flex-end;gap:12px}
   .page-mode[data-side] .panel{justify-content:flex-start;padding-top:58px}
   .word{font-size:clamp(60px,19vw,100px)}
   .page-mode .word{font-size:52px}.page-mode .logo svg{width:44px}
@@ -209,4 +213,28 @@ kbd{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 
   .page-mode .tip{display:none}
   .page-mode[data-side] .panel{bottom:76px}
 }
+/* ---------- short, wide: a phone on its side ---------- */
+/* The top menu is five rows; a submenu is its entries plus the way out,
+   which is six. On a 390px-tall landscape screen the panel grows upward
+   from the bar and the extra rows ran underneath it, with "‹ Back"
+   landing on top of the tip. The tip is the one thing here that is
+   decoration, so it goes first; the menu then scrolls rather than
+   reaching the bar, so the way out is always on screen. */
+@media (max-height:520px) and (min-aspect-ratio:1/1){
+  /* The bar's 50px top padding is scrim for the gradient, and the dots
+     are decoration — on a 390px-tall screen they cost more than they
+     give, so the bar shrinks to the three things that say something. */
+  .bar{padding-top:12px;gap:14px}
+  .load{gap:4px}
+  .dots{display:none}
+  .tip{display:none}
+  [data-side] .panel{bottom:112px;gap:6px}
+  .word{font-size:44px}.logo svg{width:38px}
+  .menu button{min-height:34px;font-size:19px}
+  /* The menu scrolls rather than growing under the bar: every row,
+     "‹ Back" included, stays reachable. */
+  ul.menu{max-height:calc(100vh - 190px);overflow-y:auto;overscroll-behavior:contain}
+  .crumb{font-size:13px}
+}
+
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

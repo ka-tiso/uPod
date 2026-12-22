@@ -19,14 +19,91 @@ import { startSlideshow } from "./slideshow.js";
 import { shortReason, verdictWord, deviceName, PLATFORM_GLYPH } from "./copy.js";
 import * as views from "./views.js";
 
-// Order is deliberate: the thing most people came for first, the thing
-// everyone can look at second, then the rest.
-const ENTRIES = [
-  { id: "download",  label: "Get uPod",   render: views.download },
-  { id: "billboard", label: "Billboard",  render: views.billboard },
-  { id: "install",   label: "How to Install", render: views.install },
-  { id: "about",     label: "About & Contribute", render: views.about },
-];
+// The menu is a tree, as in the approved prototype: five entries, each
+// opening a submenu, each of those opening a page. Order is deliberate:
+// the thing most people came for first, the thing everyone can look at
+// second, then the rest.
+//
+// Every node has its own id, and that id is its address — #install-linux
+// is a link someone can send. ROOT is the top menu and has no hash.
+//
+// `section` names the top-level entry a node belongs to, which is what
+// gating is decided on: the device check shuts Get uPod and How to
+// Install, never the billboard or the about page.
+const ROOT = "";
+
+const NODES = {
+  [ROOT]: { label: "Main Menu", items: ["download", "billboard", "install", "contribute", "about"] },
+
+  download: {
+    label: "Get uPod", parent: ROOT, section: "download",
+    hint: "Get uPod for this device",
+    items: ["download-device", "download-all"],
+  },
+  "download-device": { label: "This device", parent: "download", section: "download", render: views.downloadDevice },
+  "download-all": { label: "Every version", parent: "download", section: "download", render: views.downloadAll },
+
+  billboard: {
+    label: "Billboard", parent: ROOT, section: "billboard",
+    hint: "Who is being talked about",
+    items: ["billboard-week", "billboard-how"],
+  },
+  // `wide` is the board: it is a table, and it needs the room.
+  "billboard-week": { label: "This week", parent: "billboard", section: "billboard", render: views.billboardWeek, wide: true },
+  "billboard-how": { label: "How it's counted", parent: "billboard", section: "billboard", render: views.billboardHow },
+
+  install: {
+    label: "How to Install", parent: ROOT, section: "install",
+    hint: "The one extra step",
+    items: ["install-android", "install-windows", "install-macos", "install-linux", "install-ios"],
+  },
+  "install-android": { label: "Android", parent: "install", section: "install", render: views.installFor("android") },
+  "install-windows": { label: "Windows", parent: "install", section: "install", render: views.installFor("windows") },
+  "install-macos": { label: "macOS", parent: "install", section: "install", render: views.installFor("macos") },
+  "install-linux": { label: "Linux", parent: "install", section: "install", render: views.installFor("linux") },
+  "install-ios": { label: "iPhone & iPad", parent: "install", section: "install", render: views.installIos },
+
+  contribute: {
+    label: "Contribute", parent: ROOT, section: "contribute",
+    hint: "The code, and how to change it",
+    items: ["contribute-source", "contribute-issue", "contribute-branches"],
+  },
+  "contribute-source": { label: "Source code", parent: "contribute", section: "contribute", render: views.contributeSource },
+  "contribute-issue": { label: "Report a problem", parent: "contribute", section: "contribute", render: views.contributeIssue },
+  "contribute-branches": { label: "Branches & running it locally", parent: "contribute", section: "contribute", render: views.contributeBranches },
+
+  about: {
+    label: "About", parent: ROOT, section: "about",
+    hint: "What it is, and what it isn't",
+    items: ["about-what", "about-not"],
+  },
+  "about-what": { label: "What it is", parent: "about", section: "about", render: views.aboutWhat },
+  "about-not": { label: "What it isn't", parent: "about", section: "about", render: views.aboutNot },
+};
+
+const node = (id) => NODES[id];
+const isMenu = (id) => Array.isArray(node(id)?.items);
+
+// Root → … → id, for the breadcrumb and for Back.
+function trail(id) {
+  const out = [];
+  for (let cur = id; cur != null && NODES[cur]; cur = NODES[cur].parent) {
+    out.unshift(cur);
+    if (cur === ROOT) break;
+  }
+  return out;
+}
+
+// A submenu's rows are its entries plus the way out. The prototype puts
+// Back at the bottom as a row like any other, so it is reachable by the
+// same arrow keys rather than being a special gesture.
+const BACK = "\u2039 Back";
+function rowsOf(id) {
+  const sc = node(id);
+  const rows = sc.items.map((to) => [NODES[to].label, to, NODES[to].hint]);
+  if (sc.parent != null) rows.push([BACK, sc.parent, null]);
+  return rows;
+}
 
 // Which entries this device is allowed into, and why not.
 //
@@ -35,60 +112,60 @@ const ENTRIES = [
 // The three that put software on a device are the ones that can be shut.
 export function gate(v) {
   const open = { locked: false, why: null };
-  if (!v || v.support !== "no") return {
-    download: open, billboard: open, install: open, about: open,
+  const all = {
+    download: open, billboard: open, install: open, contribute: open, about: open,
   };
+  if (!v || v.support !== "no") return all;
   const why = shortReason(v);
   const shut = { locked: true, why };
   // Only the two that put software on a device can be shut. The
-  // billboard and the about page are a scoreboard and a page: locking
-  // them would be locking something that works.
-  return {
-    download: shut,
-    install: shut,
-    billboard: open,
-    about: open,
-  };
+  // billboard, the source and the about page are a scoreboard, a
+  // repository and a page: locking them would be locking something that
+  // works.
+  return { ...all, download: shut, install: shut };
 }
 
 const $ = (sel) => document.querySelector(sel);
 
-const state = { v: null, gates: {}, current: null, sel: 0 };
+// `at` is the node on screen, menu or page. `sel` remembers the cursor
+// per menu, so coming back out of a page lands on the row you left by
+// rather than at the top.
+const state = { v: null, gates: {}, at: ROOT, sel: Object.create(null) };
 
-function entryFor(id) { return ENTRIES.find((e) => e.id === id); }
-
-// What each entry says under its label, in the main menu.
-const HINTS = {
-  download: "Get uPod for this device",
-  billboard: "Who is being talked about",
-  install: "The one extra step",
-  about: "What it is, and the code",
-};
-
-function buildMenu() {
+function buildMenu(id) {
   const menu = $("#menu");
+  const rows = rowsOf(id);
+  const sel = state.sel[id] ?? 0;
   menu.innerHTML = "";
-  for (const [i, e] of ENTRIES.entries()) {
-    const g = state.gates[e.id] || { locked: false };
+  for (const [i, [label, to]] of rows.entries()) {
+    // The way out is never gated and never advertises a submenu: it is
+    // the row you leave by. Reading its target's gate would stamp
+    // LOCKED on "Back" inside a shut section, and its target is a menu,
+    // so the "›" would point the wrong way.
+    const isBack = label === BACK;
+    const g = isBack ? { locked: false } : (state.gates[node(to)?.section] || { locked: false });
     const li = document.createElement("li");
     li.setAttribute("role", "none");
     const b = document.createElement("button");
     b.type = "button";
     b.setAttribute("role", "menuitem");
-    b.dataset.id = e.id;
+    b.dataset.id = to;
     b.dataset.locked = g.locked ? "1" : "0";
-    b.setAttribute("aria-current", String(i === state.sel));
+    b.setAttribute("aria-current", String(i === sel));
     if (g.locked) b.setAttribute("aria-disabled", "true");
-    b.appendChild(el("span", null, e.label));
+    b.appendChild(el("span", null, label));
     // A locked entry says so here and explains itself when opened —
     // hiding it would answer "what can I do here" by not answering.
-    b.appendChild(el("small", null, g.locked ? "LOCKED" : HINTS[e.id] || ""));
+    // Otherwise: the hint where there is one, and "›" to say that the
+    // row opens another menu rather than a page.
+    const hint = rows[i][2];
+    b.appendChild(el("small", null, g.locked ? "LOCKED" : isBack ? "" : hint || (isMenu(to) ? "\u203a" : "")));
     b.addEventListener("click", () => {
-      state.sel = i;
-      open(e.id);
+      state.sel[id] = i;
+      go(to);
     });
     b.addEventListener("mouseenter", () => {
-      state.sel = i;
+      state.sel[id] = i;
       markSelected();
     });
     li.appendChild(b);
@@ -106,52 +183,93 @@ const el = (tag, cls, text) => {
 };
 
 function markSelected() {
+  const sel = state.sel[state.at] ?? 0;
   for (const [i, b] of [...document.querySelectorAll("#menu button")].entries()) {
-    b.setAttribute("aria-current", String(i === state.sel));
+    b.setAttribute("aria-current", String(i === sel));
   }
 }
 
-// The two states this site has: the menu, and one entry open over it.
-function showMenu({ push = true } = {}) {
-  state.current = null;
-  $("#scene").classList.remove("page-mode");
-  $("#menu").hidden = false;
-  $("#sheet").hidden = true;
-  $("#crumb").textContent = "";
-  buildMenu();
-  paintKeys();
-  if (push && location.hash) history.pushState(null, "", location.pathname);
+// The breadcrumb names where you are, from the top menu down, and is
+// empty only at the top — there it would be naming the thing you are
+// already looking at.
+function paintCrumb(id) {
+  const path = trail(id);
+  $("#crumb").textContent = path.length > 1
+    ? path.map((n) => node(n).label).join("  \u203a  ")
+    : "";
 }
 
-async function open(id, { push = true } = {}) {
-  const e = entryFor(id);
-  if (!e) return showMenu({ push });
-  state.current = e.id;
-  state.sel = ENTRIES.findIndex((x) => x.id === e.id);
+// One function for both states, because they are the same state with a
+// different node: a menu node paints #menu, a page node paints #sheet.
+async function go(id, { push = true } = {}) {
+  if (!NODES[id]) return go(ROOT, { push });
 
-  $("#scene").classList.toggle("wide", e.id === "billboard");
+  // Leaving a menu by a row remembers that row, so Esc out of the page
+  // puts the cursor back where it was rather than at the top. Done here
+  // rather than in the click handler so the keyboard and the number
+  // keys get the same memory.
+  const from = state.at;
+  if (NODES[from] && isMenu(from)) {
+    const i = rowsOf(from).findIndex(([, to]) => to === id);
+    if (i >= 0) state.sel[from] = i;
+  }
+  state.at = id;
+
+  const sc = node(id);
+  const menu = isMenu(id);
+  const g = state.gates[sc.section] || { locked: false };
+
+  $("#scene").classList.toggle("wide", !menu && !!sc.wide);
+  $("#scene").classList.toggle("page-mode", !menu);
+  $("#menu").hidden = menu ? false : true;
+  $("#sheet").hidden = menu;
+  paintCrumb(id);
+  paintKeys();
+
+  // The address only ever carries a node id, and the top menu carries
+  // none, so a reload at the top does not reopen whatever was last read.
+  if (push) {
+    const want = id === ROOT ? location.pathname : `#${id}`;
+    if (id === ROOT ? location.hash : location.hash.slice(1) !== id) history.pushState(null, "", want);
+  }
+
+  if (menu) {
+    // A shut section still opens — into the explanation, not the
+    // submenu. Hiding the reason would answer "why not" by not
+    // answering.
+    if (g.locked && id !== ROOT) return page(id, g);
+    buildMenu(id);
+    return;
+  }
+  return page(id, g);
+}
+
+async function page(id, g) {
+  const sc = node(id);
   $("#scene").classList.add("page-mode");
   $("#menu").hidden = true;
   const sheet = $("#sheet");
   sheet.hidden = false;
   sheet.innerHTML = "";
   sheet.scrollTop = 0;
-  $("#crumb").textContent = `Main Menu  ›  ${e.label}`;
   paintKeys();
 
-  if (push && location.hash.slice(1) !== e.id) history.pushState(null, "", `#${e.id}`);
-
-  const g = state.gates[e.id] || { locked: false };
   // Awaited: the download and billboard views fetch before they finish
   // painting, and without this the Back button landed in the middle of
   // the page, with the rest of the content arriving underneath it.
-  if (g.locked) views.locked(sheet, e, g, state.v);
-  else await e.render(sheet, state.v);
+  if (g.locked) views.locked(sheet, sc, g, state.v);
+  else await sc.render(sheet, state.v);
 
+  const up = sc.parent ?? ROOT;
   const back = buttonsRow(sheet);
-  back.textContent = "\u2039 Back to the menu";
-  back.addEventListener("click", () => showMenu());
+  back.textContent = `\u2039 Back to ${node(up).label}`;
+  back.addEventListener("click", () => go(up));
 }
+
+const back = () => {
+  const up = node(state.at)?.parent;
+  if (up != null) go(up);
+};
 
 function buttonsRow(sheet) {
   const row = el("div", "btns");
@@ -163,38 +281,69 @@ function buttonsRow(sheet) {
 }
 
 function paintKeys() {
-  $("#keys").innerHTML = state.current
-    ? "<span><kbd>Esc</kbd> Back</span>"
-    : "<span><kbd>\u2191</kbd><kbd>\u2193</kbd> Select</span><span><kbd>Enter</kbd> Open</span>";
+  const atMenu = isMenu(state.at);
+  const canBack = node(state.at)?.parent != null;
+  const parts = atMenu
+    ? ["<span><kbd>\u2191</kbd><kbd>\u2193</kbd> Select</span>", "<span><kbd>Enter</kbd> Open</span>"]
+    : ["<span><kbd>\u2191</kbd><kbd>\u2193</kbd> Scroll</span>"];
+  if (canBack) parts.push("<span><kbd>Esc</kbd> Back</span>");
+  $("#keys").innerHTML = parts.join("");
 }
 
-// Arrow keys move, Enter selects. A menu that only takes a mouse is a
-// nav bar wearing a costume.
+// Arrow keys move, Enter selects, Esc goes up one. A menu that only
+// takes a mouse is a nav bar wearing a costume.
 function keys(ev) {
   if (ev.target.matches("input, textarea")) return;
-  if (ev.key === "Escape") {
-    if (state.current) {
+
+  // Esc and Backspace go up a level from anywhere — a page, or a
+  // submenu. At the top menu there is nowhere to go, so the keys are
+  // left alone (Backspace especially: taking it there would swallow the
+  // browser's own Back).
+  if (ev.key === "Escape" || ev.key === "Backspace") {
+    if (node(state.at)?.parent != null) {
       ev.preventDefault();
-      showMenu();
+      back();
     }
     return;
   }
-  // With an entry open the arrows belong to the sheet's scrollbar.
-  if (state.current) return;
 
-  if (ev.key === "ArrowDown" || ev.key === "ArrowRight") {
+  // With a page open the arrows belong to the sheet's scrollbar; only
+  // Left goes back, matching the prototype.
+  if (!isMenu(state.at)) {
+    if (ev.key === "ArrowLeft" && node(state.at)?.parent != null) {
+      ev.preventDefault();
+      back();
+    }
+    return;
+  }
+
+  const rows = rowsOf(state.at);
+  const len = rows.length;
+  const cur = state.sel[state.at] ?? 0;
+
+  if (ev.key === "ArrowDown") {
     ev.preventDefault();
-    state.sel = (state.sel + 1) % ENTRIES.length;
+    state.sel[state.at] = (cur + 1) % len;
     markSelected();
-  } else if (ev.key === "ArrowUp" || ev.key === "ArrowLeft") {
+  } else if (ev.key === "ArrowUp") {
     ev.preventDefault();
-    state.sel = (state.sel - 1 + ENTRIES.length) % ENTRIES.length;
+    state.sel[state.at] = (cur - 1 + len) % len;
     markSelected();
-  } else if (ev.key === "Enter" || ev.key === " ") {
+  } else if (ev.key === "ArrowRight" || ev.key === "Enter" || ev.key === " ") {
     ev.preventDefault();
-    open(ENTRIES[state.sel].id);
-  } else if (/^[1-9]$/.test(ev.key) && ENTRIES[Number(ev.key) - 1]) {
-    open(ENTRIES[Number(ev.key) - 1].id);
+    go(rows[cur][1]);
+  } else if (ev.key === "ArrowLeft") {
+    if (node(state.at)?.parent != null) {
+      ev.preventDefault();
+      back();
+    }
+  } else if (/^[1-9]$/.test(ev.key)) {
+    // The number keys address this menu's own entries, and never its
+    // Back row: "5" on a three-entry submenu must do nothing rather
+    // than walk backwards.
+    const i = Number(ev.key) - 1;
+    const own = node(state.at).items;
+    if (i < own.length) go(own[i]);
   }
 }
 
@@ -272,18 +421,17 @@ async function boot() {
   paintStatus(v);
 
   const wanted = location.hash.slice(1);
-  if (entryFor(wanted)) open(wanted, { push: false });
-  else showMenu({ push: false });
+  go(NODES[wanted] ? wanted : ROOT, { push: false });
 
   window.addEventListener("popstate", () => {
     const id = location.hash.slice(1);
-    if (entryFor(id)) open(id, { push: false });
-    else showMenu({ push: false });
+    go(NODES[id] ? id : ROOT, { push: false });
   });
 
-  // The logo is the way back, as it is in the prototype.
+  // The logo is the way back, as it is in the prototype. It goes all the
+  // way out, not one level: that is what a home button is for.
   const logo = $("#logo");
-  const home = () => showMenu();
+  const home = () => go(ROOT);
   logo.addEventListener("click", home);
   logo.addEventListener("keydown", (ev) => {
     if (ev.key === "Enter" || ev.key === " ") {
