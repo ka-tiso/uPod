@@ -206,6 +206,9 @@ export async function billboardWeek(panel) {
     e.appendChild(el("div", "ui", "NO SCORES YET"));
     e.appendChild(el("p", null, "The count runs every Monday. The first one hasn't landed yet."));
     host.appendChild(e);
+    // An empty board is exactly when someone wants to know what it would
+    // have shown, so the explanation has to be reachable from here too.
+    linkButton(buttons(host), "How it's counted", "#billboard-how", { go: true });
     return;
   }
 
@@ -217,7 +220,9 @@ export async function billboardWeek(panel) {
   const lbHead = el("div", "lb-head");
   lbHead.append(
     el("h1", null, "Most talked about"),
-    el("div", "when", `Week ${doc.week || "—"} · ${artists.length} ranked · counted from YouTube titles`),
+    // "Ranked by mentions" sits on the board itself, because the order
+    // is the first thing a reader questions and the answer is one word.
+    el("div", "when", `Week ${doc.week || "—"} · ${artists.length} ranked by mentions · counted from YouTube titles`),
   );
   host.appendChild(lbHead);
 
@@ -275,19 +280,41 @@ export async function billboardWeek(panel) {
     rows.appendChild(row);
   }
   host.appendChild(rows);
+
+  // The way to the method, from the place the question occurs to people:
+  // looking at an order and wondering what decided it.
+  const why = block(host, null);
+  why.appendChild(el("p", null, "Wondering what decided this order? Mentions, and nothing else — chart position buys nobody a place."));
+  linkButton(buttons(why), "How it's counted", "#billboard-how", { go: true });
 }
 
 // 02 › How it's counted. The method, on its own page, because the board
 // is the thing people came for and the method is the thing they ask
 // about second.
 export function billboardHow(panel) {
-  head(panel, "How it's counted", "A count of conversation, not of sales.");
+  head(panel, "How it's counted", "An eavesdropping contest. Nobody wins by selling records.");
 
-  facts(block(panel, null), [
-    ["The seed.", "The Billboard Hot 100 says who is worth looking up this week."],
-    ["The count.", "yt-dlp searches YouTube for videos naming them, and only videos that are not music count — talk, reaction, radio, podcast."],
-    ["Their own uploads never count.", "An artist's channel is music by definition."],
-    ["Weekly.", "A run every Monday, committed to the site. A week with no run leaves the last one standing."],
+  const one = block(panel, "The short version");
+  one.appendChild(el("p", null, "We listen for how often the internet says your name out loud, and the one it says most goes on top. That is the whole trick. The number next to each name is the count, so the board never ranks by anything you cannot see."));
+
+  facts(block(panel, "Where the names come from"), [
+    ["The Hot 100 is the guest list.", "It tells us who to go looking for this week. It does not get a say in the seating plan."],
+    ["Then we go listening.", "We search YouTube for videos with their name in the title, and only count the ones that are people talking — chat shows, reactions, radio, podcasts."],
+    ["Singing doesn't count.", "A music video is the artist talking about themselves, which is not gossip, it is advertising."],
+    ["Their own channel never counts.", "Clapping for yourself is free. We don't score it."],
+  ]);
+
+  facts(block(panel, "How the order is decided"), [
+    ["Most mentions wins.", "Ten mentions beats nine. Nine beats one. There is no secret sauce and no thumb on the scale."],
+    ["Chart position buys nothing.", "The biggest song in the country can land at the bottom if nobody talked about it. That happens, and we leave it where it falls."],
+    ["Ties go to the regulars.", "Level on mentions? Whoever has been in the conversation week after week edges it, then whoever is climbing fastest."],
+    ["Nobody pays to be here.", "There is no promotion, no sponsorship and no way to buy a place. We could not sell you one if you asked."],
+  ]);
+
+  facts(block(panel, "When it happens"), [
+    ["Monday mornings.", "The count runs once a week and writes the result straight into this page."],
+    ["A quiet week keeps last week's board.", "If the count comes back with nothing, it refuses to publish rather than wipe the board clean."],
+    ["Small numbers are normal.", "This counts conversation, not plays. A week where the top name hit four is an ordinary week, not a broken one."],
   ]);
 
   const feeds = block(panel, "What it feeds");
