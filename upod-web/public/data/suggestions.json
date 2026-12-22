@@ -1,38 +1,110 @@
 {
-  "week": "2026-W51",
+  "week": "2026-W52",
   "suggestions": [
     {
-      "artist": "Brenda Lee",
-      "text": "Wanna download a Brenda Lee song?",
-      "query": "Get me a Brenda Lee song",
-      "mentions": 3,
-      "weeks": 1,
-      "trend": "new",
-      "chartRank": 2
-    },
-    {
-      "artist": "Nat \"King\" Cole",
-      "text": "Fancy something by Nat \"King\" Cole?",
-      "query": "Get me a Nat \"King\" Cole song",
+      "artist": "Rema",
+      "text": "Something new from Rema?",
+      "query": "Get me a Rema song",
       "mentions": 1,
-      "weeks": 1,
-      "trend": "new",
-      "chartRank": 3
-    },
-    {
-      "artist": "Tyla",
-      "text": "Shall I find you a Tyla track?",
-      "query": "Get me a Tyla song",
-      "mentions": 3,
       "weeks": 1,
       "trend": "new",
       "chartRank": null
     },
     {
+      "artist": "Davido",
+      "text": "Wanna download a Davido song?",
+      "query": "Get me a Davido song",
+      "mentions": 1,
+      "weeks": 1,
+      "trend": "new",
+      "chartRank": null
+    },
+    {
+      "artist": "Central Cee",
+      "text": "Fancy something by Central Cee?",
+      "query": "Get me a Central Cee song",
+      "mentions": 1,
+      "weeks": 1,
+      "trend": "new",
+      "chartRank": null
+    },
+    {
+      "artist": "SZA",
+      "text": "Shall I find you a SZA track?",
+      "query": "Get me a SZA song",
+      "mentions": 1,
+      "weeks": 1,
+      "trend": "new",
+      "chartRank": null
+    },
+    {
+      "artist": "Jackson 5",
+      "text": "Jackson 5's everywhere this week — want one?",
+      "query": "Get me a Jackson 5 song",
+      "mentions": 5,
+      "weeks": 1,
+      "trend": "new",
+      "chartRank": 13
+    },
+    {
+      "artist": "Brenda Lee",
+      "text": "Something new from Brenda Lee?",
+      "query": "Get me a Brenda Lee song",
+      "mentions": 1,
+      "weeks": 2,
+      "trend": "steady",
+      "chartRank": 2
+    },
+    {
+      "artist": "Nat \"King\" Cole",
+      "text": "Wanna download a Nat \"King\" Cole song?",
+      "query": "Get me a Nat \"King\" Cole song",
+      "mentions": 1,
+      "weeks": 2,
+      "trend": "steady",
+      "chartRank": 3
+    },
+    {
+      "artist": "John",
+      "text": "Fancy something by John?",
+      "query": "Get me a John song",
+      "mentions": 2,
+      "weeks": 1,
+      "trend": "new",
+      "chartRank": 7
+    },
+    {
+      "artist": "Dean Martin",
+      "text": "Shall I find you a Dean Martin track?",
+      "query": "Get me a Dean Martin song",
+      "mentions": 1,
+      "weeks": 1,
+      "trend": "new",
+      "chartRank": 5
+    },
+    {
       "artist": "Burna Boy",
       "text": "Burna Boy's everywhere this week — want one?",
       "query": "Get me a Burna Boy song",
-      "mentions": 9,
+      "mentions": 2,
+      "weeks": 2,
+      "trend": "down",
+      "chartRank": null
+    },
+    {
+      "artist": "ADELA",
+      "text": "Something new from ADELA?",
+      "query": "Get me an ADELA song",
+      "mentions": 1,
+      "weeks": 1,
+      "trend": "new",
+      "chartRank": 11
+    },
+    {
+      "artist": "Travis Scott",
+      "text": "Wanna download a Travis Scott song?",
+      "query": "Get me a Travis Scott song",
+      "mentions": 2,
       "weeks": 1,
       "trend": "new",
       "chartRank": null
