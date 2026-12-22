@@ -1,16 +1,43 @@
-# React + Vite
+# uPod — the Android app
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+This branch is **the phone app**: React under Capacitor, plus the native
+Android code it needs.
 
-Currently, two official plugins are available:
+Downloads and install instructions are on the website,
+[u-pod.vercel.app](https://u-pod.vercel.app).
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## What it is
 
-## React Compiler
+A music player that reads a folder on your own device. It fetches tracks
+through its Agent, tidies up tags and artwork, and plays them. No
+account, no server, nothing uploaded.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Building it
 
-## Expanding the Oxlint configuration
+```bash
+npm install
+npm run build
+npx cap sync android
+cd android && ./gradlew assembleDebug
+```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+The APK lands in `android/app/build/outputs/apk/debug/`.
+
+Release builds are signed with uPod's own key, which is **not** in this
+repository. Without it the build still works and falls back to the stock
+Android debug key — it simply cannot produce an APK that updates an
+installed copy.
+
+## Which branch is which
+
+| Branch | What is on it |
+|---|---|
+| `main` | The website, and the weekly billboard count that fills it |
+| `smartphone-mode` | The Android app |
+| `desktop-mode` | The same app on the desktop, under Electron |
+| `wip/*` | Parked, unfinished work. Nothing here is live |
+| `claude/*` | Old working branches, kept for history |
+
+The app source is deliberately identical on `smartphone-mode` and
+`desktop-mode`: a change made for the phone reaches the desktop on the
+next build. If you change one, change the other.
