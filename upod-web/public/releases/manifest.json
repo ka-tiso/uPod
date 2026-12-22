@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-18T17:28:45.817Z",
+  "generatedAt": "2026-12-22T15:01:27.622Z",
   "requirements": {
     "androidMinVersion": 7,
     "androidMinSdk": 24,
@@ -10,11 +10,11 @@
     "android": {
       "label": "Android",
       "available": true,
-      "file": "https://github.com/ka-tiso/uPod/releases/download/v1.0.0/upod-1.0.0-debug-arm64-v8a-android.apk",
-      "filename": "upod-1.0.0-debug-arm64-v8a-android.apk",
-      "size": 60006699,
-      "sizeLabel": "57.2 MB",
-      "sha256": "e9a853a0bf7c86a5422c9d97e99c9f4e43dca6770a1bac46d80f9ccbfa7ee6a0",
+      "file": "https://github.com/ka-tiso/uPod/releases/download/v1.0.0/upod-1.0.0-arm64-v8a-android.apk",
+      "filename": "upod-1.0.0-arm64-v8a-android.apk",
+      "size": 58039369,
+      "sizeLabel": "55.4 MB",
+      "sha256": "8e90860d44e4d9ae4067c901624ab2f3a380b05db8768e848f3ac41ab83b41ce",
       "howToBuild": "cd android && ./gradlew assembleRelease"
     },
     "windows": {
