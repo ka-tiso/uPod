@@ -1,16 +1,23 @@
-# React + Vite
+# Old working branch: trends and sync
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+**History only.** Superseded, and nothing here is live.
 
-Currently, two official plugins are available:
+This is where the billboard count and the account-sync work were first
+written. The count survived and now lives on `main`, rewritten to run
+without a server. The sync did not — it is parked on `wip/account-sync`.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Kept so the working history is readable.
 
-## React Compiler
+## Which branch is which
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+| Branch | What is on it |
+|---|---|
+| `main` | The website, and the weekly billboard count that fills it |
+| `smartphone-mode` | The Android app |
+| `desktop-mode` | The same app on the desktop, under Electron |
+| `wip/*` | Parked, unfinished work. Nothing here is live |
+| `claude/*` | Old working branches, kept for history |
 
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+The app source is deliberately identical on `smartphone-mode` and
+`desktop-mode`: a change made for the phone reaches the desktop on the
+next build. If you change one, change the other.
