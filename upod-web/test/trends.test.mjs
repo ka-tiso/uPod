@@ -145,6 +145,38 @@ const cb2 = trendsFor(db, { week: "2026-W51", limit: 10 }).artists.find((a) => a
 is("stored channel is the link, and a later miss doesn't blank it", [cb2.youtube, cb2.youtubeIsChannel], ["https://www.youtube.com/@chrisbrown", true]);
 is("streak carried through", cb.weeks, 4);
 
+// The board prints the mention count beside every rank, so the count has
+// to be what the order means. This is the shape that shipped wrong in
+// 2026-W52: at the volumes a real week produces, the chart nudge is
+// worth more than a mention, and a 1-mention artist high on the Hot 100
+// outranked a 2-mention artist who was not on it at all.
+observe("Chart Darling", "2026-W52", 1, 2);
+observe("Actually Discussed", "2026-W52", 2);
+// A streak cannot buy a place above a higher count either; among equal
+// counts it is one of the things score weighs, alongside chart position
+// and a rise. Which of those wins a tie is score's business, so the test
+// asserts that ties are ordered by score rather than naming a winner.
+for (const w of ["2026-W49", "2026-W50", "2026-W51"]) observe("Long Runner", w, 1);
+observe("Long Runner", "2026-W52", 1);
+const w52 = trendsFor(db, { week: "2026-W52", limit: 10 }).artists;
+const order52 = w52.map((a) => a.name);
+is("the most mentioned leads, chart position or not", order52[0], "Actually Discussed");
+ok(
+  "every rank is in mention order",
+  w52.every((a, i) => i === 0 || w52[i - 1].mentions >= a.mentions),
+  JSON.stringify(w52.map((a) => [a.name, a.mentions])),
+);
+ok(
+  "a chart darling on one mention cannot outrank two mentions",
+  order52.indexOf("Actually Discussed") < order52.indexOf("Chart Darling"),
+  JSON.stringify(order52),
+);
+ok(
+  "artists on the same count are ordered by score",
+  w52.every((a, i) => i === 0 || w52[i - 1].mentions > a.mentions || w52[i - 1].score >= a.score),
+  JSON.stringify(w52.map((a) => [a.name, a.mentions, a.score])),
+);
+
 const fresh = trends.artists.find((a) => a.name === "Fresh Face");
 is("no previous week reads as new", fresh.trend, "new");
 is("  …with a null last week", fresh.lastWeek, null);

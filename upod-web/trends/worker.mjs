@@ -186,7 +186,22 @@ export function trendsFor(db, { week, limit = 20 } = {}) {
     })
     // Nothing to say about an artist nobody mentioned.
     .filter((a) => a.mentions > 0)
-    .sort((a, b) => b.score - a.score)
+    // Mentions first, score only to break ties.
+    //
+    // The board calls itself "Most talked about" and prints the mention
+    // count beside every rank, so the mention count has to be what the
+    // order means. Ranking by score alone did not survive contact with
+    // real numbers: the chart nudge is worth up to 23 points while a
+    // mention is worth 10, so at the volumes a week actually produces —
+    // ones and twos — Hot 100 position decided the board. Week 2026-W52
+    // went out with a 1-mention artist at #2 and a 2-mention artist at
+    // #8, which reads as broken, and contradicts the page's own promise
+    // that this counts conversation and not sales. The Hot 100 is the
+    // seed for who to look up, never the ranking.
+    //
+    // Score still decides between artists on the same count, which is
+    // where a streak or a rise is genuinely the more interesting thing.
+    .sort((a, b) => b.mentions - a.mentions || b.score - a.score)
     .slice(0, limit);
 
   return { week: target, artists, lastRun: q.lastRun.get() || null };
