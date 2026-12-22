@@ -1,5 +1,29 @@
 apply plugin: 'com.android.application'
 
+// The release signing key.
+//
+// It lives at ~/.config/upod/keystore.properties, outside this repo and
+// outside any checkout, because a signing key in git is a signing key
+// everybody has. Nothing here is a secret: this block only says where to
+// look. Override with UPOD_KEYSTORE_PROPERTIES for a different machine.
+//
+// If the file is absent — another contributor, a fresh clone, CI — the
+// signingConfig is simply not created and Gradle falls back to the stock
+// debug key. The project still builds for anyone; it just does not
+// produce an APK that can update the published one, which is the point.
+//
+// Losing this key is unrecoverable. Android refuses an update signed by
+// a different key, so every installed copy would have to be uninstalled,
+// taking its library, lyrics and playlists with it. Back up both the
+// .jks and the password.
+def keystorePropsFile = file(System.getenv("UPOD_KEYSTORE_PROPERTIES")
+        ?: "${System.properties['user.home']}/.config/upod/keystore.properties")
+def keystoreProps = new Properties()
+if (keystorePropsFile.exists()) {
+    keystorePropsFile.withInputStream { keystoreProps.load(it) }
+}
+def hasReleaseKey = keystoreProps.containsKey("storeFile") && file(keystoreProps["storeFile"]).exists()
+
 android {
     namespace = "com.katiso.upod"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -35,10 +59,40 @@ android {
             useLegacyPackaging = true
         }
     }
+    if (hasReleaseKey) {
+        signingConfigs {
+            upod {
+                storeFile file(keystoreProps["storeFile"])
+                storePassword keystoreProps["storePassword"]
+                keyAlias keystoreProps["keyAlias"]
+                keyPassword keystoreProps["keyPassword"]
+                // v1 as well as v2/v3: the APK is sideloaded, and a
+                // v2-only APK is rejected by some older installers.
+                enableV1Signing = true
+                enableV2Signing = true
+            }
+        }
+    }
+
     buildTypes {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            if (hasReleaseKey) signingConfig signingConfigs.upod
+        }
+        debug {
+            // The debug build is signed with the *release* key too, when
+            // it is available. Signing identity and debuggability are
+            // separate things: this stays debuggable for adb, but shares
+            // an identity with the published APK, so a test build
+            // installs over the real one as an update instead of
+            // demanding an uninstall — and an uninstall is what loses
+            // the library, the lyrics and the playlists.
+            //
+            // The published APK is the `release` build, which is not
+            // debuggable. This only affects builds made on a machine
+            // that holds the key.
+            if (hasReleaseKey) signingConfig signingConfigs.upod
         }
     }
 }
