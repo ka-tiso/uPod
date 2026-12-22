@@ -1,16 +1,25 @@
-# React + Vite
+# Prototype: the game menu and loading screens
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+**This is a prototype, not the app.** It is kept because the real site
+was built from it and the artwork still lives here.
 
-Currently, two official plugins are available:
+`mockups/loading-screen/` holds the clickable prototype of the nested
+game menu, and the twelve loading-screen scenes it cycles through. The
+menu shipped on `main`; the scenes were copied there too.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Useful if you want the scene sources or to see what was approved before
+it was built.
 
-## React Compiler
+## Which branch is which
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+| Branch | What is on it |
+|---|---|
+| `main` | The website, and the weekly billboard count that fills it |
+| `smartphone-mode` | The Android app |
+| `desktop-mode` | The same app on the desktop, under Electron |
+| `wip/*` | Parked, unfinished work. Nothing here is live |
+| `claude/*` | Old working branches, kept for history |
 
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+The app source is deliberately identical on `smartphone-mode` and
+`desktop-mode`: a change made for the phone reaches the desktop on the
+next build. If you change one, change the other.
