@@ -20,17 +20,8 @@
       "chartRank": null
     },
     {
-      "artist": "Central Cee",
-      "text": "Fancy something by Central Cee?",
-      "query": "Get me a Central Cee song",
-      "mentions": 1,
-      "weeks": 1,
-      "trend": "new",
-      "chartRank": null
-    },
-    {
       "artist": "SZA",
-      "text": "Shall I find you a SZA track?",
+      "text": "Fancy something by SZA?",
       "query": "Get me a SZA song",
       "mentions": 1,
       "weeks": 1,
@@ -39,12 +30,21 @@
     },
     {
       "artist": "Jackson 5",
-      "text": "Jackson 5's everywhere this week — want one?",
+      "text": "Shall I find you a Jackson 5 track?",
       "query": "Get me a Jackson 5 song",
-      "mentions": 5,
+      "mentions": 4,
       "weeks": 1,
       "trend": "new",
       "chartRank": 13
+    },
+    {
+      "artist": "Travis Scott",
+      "text": "Travis Scott's everywhere this week — want one?",
+      "query": "Get me a Travis Scott song",
+      "mentions": 2,
+      "weeks": 1,
+      "trend": "new",
+      "chartRank": null
     },
     {
       "artist": "Brenda Lee",
@@ -68,43 +68,34 @@
       "artist": "John",
       "text": "Fancy something by John?",
       "query": "Get me a John song",
-      "mentions": 2,
+      "mentions": 1,
       "weeks": 1,
       "trend": "new",
       "chartRank": 7
     },
     {
-      "artist": "Dean Martin",
-      "text": "Shall I find you a Dean Martin track?",
-      "query": "Get me a Dean Martin song",
-      "mentions": 1,
-      "weeks": 1,
-      "trend": "new",
-      "chartRank": 5
-    },
-    {
       "artist": "Burna Boy",
-      "text": "Burna Boy's everywhere this week — want one?",
+      "text": "Shall I find you a Burna Boy track?",
       "query": "Get me a Burna Boy song",
-      "mentions": 2,
+      "mentions": 1,
       "weeks": 2,
       "trend": "down",
       "chartRank": null
     },
     {
-      "artist": "ADELA",
-      "text": "Something new from ADELA?",
-      "query": "Get me an ADELA song",
+      "artist": "Tyla",
+      "text": "Tyla's everywhere this week — want one?",
+      "query": "Get me a Tyla song",
       "mentions": 1,
-      "weeks": 1,
-      "trend": "new",
-      "chartRank": 11
+      "weeks": 2,
+      "trend": "steady",
+      "chartRank": null
     },
     {
-      "artist": "Travis Scott",
-      "text": "Wanna download a Travis Scott song?",
-      "query": "Get me a Travis Scott song",
-      "mentions": 2,
+      "artist": "Chris Brown",
+      "text": "Something new from Chris Brown?",
+      "query": "Get me a Chris Brown song",
+      "mentions": 1,
       "weeks": 1,
       "trend": "new",
       "chartRank": null
