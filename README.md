@@ -1,16 +1,39 @@
-# React + Vite
+# uPod — the website
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+This branch is **the website** at [u-pod.vercel.app](https://u-pod.vercel.app),
+and the weekly count that fills its billboard.
 
-Currently, two official plugins are available:
+It is not the music player. The app lives on `smartphone-mode` and
+`desktop-mode`.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## What is here
 
-## React Compiler
+- `upod-web/public/` — the whole site. Plain HTML, CSS and ES modules,
+  no framework and no build step. Vercel serves this folder directly.
+- `upod-web/trends/` — the billboard count: who the internet keeps
+  talking about, measured from YouTube titles.
+- `.github/workflows/trends.yml` — runs that count every Monday and
+  commits the result back here, which is what redeploys the site.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Running it
 
-## Expanding the Oxlint configuration
+```bash
+npx serve upod-web/public
+```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+That is all. There is no server, no database and no API — the site reads
+JSON files that the weekly job committed.
+
+## Which branch is which
+
+| Branch | What is on it |
+|---|---|
+| `main` | The website, and the weekly billboard count that fills it |
+| `smartphone-mode` | The Android app |
+| `desktop-mode` | The same app on the desktop, under Electron |
+| `wip/*` | Parked, unfinished work. Nothing here is live |
+| `claude/*` | Old working branches, kept for history |
+
+The app source is deliberately identical on `smartphone-mode` and
+`desktop-mode`: a change made for the phone reaches the desktop on the
+next build. If you change one, change the other.
