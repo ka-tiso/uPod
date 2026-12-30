@@ -52,7 +52,7 @@ export function initTrends(db) {
     CREATE INDEX IF NOT EXISTS trend_obs_week ON trend_observations(week);
 
     -- Bookkeeping for the worker: when each run started and finished, so
-    -- /api/trends can say how fresh it is and a crashed run is visible
+    -- the board can say how fresh it is and a crashed run is visible
     -- rather than silently absent.
     CREATE TABLE IF NOT EXISTS trend_runs (
       id          INTEGER PRIMARY KEY AUTOINCREMENT,

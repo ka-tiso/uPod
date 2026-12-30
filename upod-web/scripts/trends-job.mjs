@@ -83,8 +83,9 @@ try {
   }
   for (const p of result.problems || []) console.log(`  problem: ${p}`);
 
-  // The same shapes the old /api/trends and /api/trends/suggestions
-  // served, so the site and the app's Agent needed no changes.
+  // The same shapes the retired trends endpoints served, back when this
+  // ran behind a server. Keeping them meant the site and the app's Agent
+  // needed no changes when it became a pair of committed JSON files.
   const t = trendsFor(db, { limit: 50 });
   const s = suggestionsFor(db, { limit: 12 });
   const lastRun = t.lastRun

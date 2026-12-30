@@ -78,6 +78,13 @@ export const ERR_QUOTA = {
   },
 };
 
+// Google having a moment. Transient: the same request may well work a
+// second later, unlike the two below.
+export const ERR_SERVER = {
+  status: 503,
+  body: { error: { code: 503, message: "Backend Error", errors: [{ domain: "global", reason: "backendError" }] } },
+};
+
 export const ERR_KEY = {
   status: 400,
   body: {
@@ -131,6 +138,9 @@ export function fakeFetch(plan = {}) {
       entry = entry(calls.filter((c) => c.kind === kind).length - 1, record, artistOf(lastSearch?.params));
     }
     if (!entry) entry = { items: [] };
+
+    // A dropped connection: fetch rejects, nothing reaches the server.
+    if (entry?.throw) throw new Error(entry.throw === true ? "fetch failed" : entry.throw);
 
     if (entry.status && entry.status >= 400) {
       return { ok: false, status: entry.status, json: async () => entry.body };

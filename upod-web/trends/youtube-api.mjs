@@ -126,38 +126,90 @@ function classifyError(status, body, key) {
   return new Error(`YouTube API ${status}: ${message}`);
 }
 
+// How many times a request that failed for a transient reason is tried
+// again, and how long to wait before each retry.
+//
+// Two retries, because the failure this exists for is a momentary one —
+// a dropped connection on a flaky link — and anything still failing on
+// the third attempt is a condition, not a hiccup. Found in the first
+// real run: one artist of five came back "fetch failed", scored 0, and
+// counted perfectly on a retry seconds later. Without this, one blip
+// silently zeroes an artist on the published board.
+export const MAX_RETRIES = 2;
+export const RETRY_BACKOFF_MS = [400, 1200];
+
+// Transient means "the same request might work in a moment": the
+// connection failed, or the server said it was briefly unwell.
+//
+// Explicitly NOT retried: QuotaError and KeyError. The allowance does
+// not come back within a run and a rejected key does not become valid,
+// so retrying either just spends time and, for quota, more allowance —
+// and both already have a correct answer, which is to fall back to
+// yt-dlp for the rest of the run.
+function isTransient(err) {
+  if (err instanceof QuotaError || err instanceof KeyError) return false;
+  if (err?.transient) return true;
+  return /fetch failed|network|socket|ECONN|ETIMEDOUT|EAI_AGAIN|aborted|timeout/i.test(err?.message || "");
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Returns { body, charged } — `charged` being the number of attempts
+// that actually reached Google, because those are the ones that cost
+// allowance. A connection that never landed costs nothing, so a retry
+// after one is free; a 500 is billed even though it told us nothing,
+// which is why the caller bills per attempt rather than per call.
 async function call(path, params, { key, budget, fetchImpl = fetch, timeoutMs = 20000 }) {
   const url = new URL(`${API}/${path}`);
   for (const [k, v] of Object.entries(params)) {
     if (v !== undefined && v !== null) url.searchParams.set(k, String(v));
   }
 
-  const abort = new AbortController();
-  const timer = setTimeout(() => abort.abort(), timeoutMs);
-  let res;
-  try {
-    res = await fetchImpl(url, {
-      signal: abort.signal,
-      // The key, in the one place that does not get logged.
-      headers: { "x-goog-api-key": key, accept: "application/json" },
-    });
-  } catch (err) {
-    // An aborted or failed fetch never reaches the server, so nothing was
-    // spent. The message could in principle carry the URL, hence redact.
-    throw new Error(redact(err?.message || String(err), key));
-  } finally {
-    clearTimeout(timer);
+  let charged = 0;
+  let lastError = null;
+
+  for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+    if (attempt > 0) await sleep(RETRY_BACKOFF_MS[attempt - 1] ?? RETRY_BACKOFF_MS.at(-1));
+
+    const abort = new AbortController();
+    const timer = setTimeout(() => abort.abort(), timeoutMs);
+    let res;
+    try {
+      res = await fetchImpl(url, {
+        signal: abort.signal,
+        // The key, in the one place that does not get logged.
+        headers: { "x-goog-api-key": key, accept: "application/json" },
+      });
+    } catch (err) {
+      // Never reached the server: nothing spent, safe to try again. The
+      // message could in principle carry the URL, hence redact.
+      lastError = new Error(redact(err?.message || String(err), key));
+      lastError.transient = true;
+      continue;
+    } finally {
+      clearTimeout(timer);
+    }
+
+    charged += 1;
+
+    let body = null;
+    try {
+      body = await res.json();
+    } catch {
+      /* an error page that isn't JSON; handled below */
+    }
+
+    if (res.ok) return { body, charged };
+
+    const err = classifyError(res.status, body, key);
+    // 5xx is Google having a moment; 4xx is us, and asking again changes
+    // nothing.
+    if (res.status >= 500) err.transient = true;
+    lastError = err;
+    if (!isTransient(err)) throw err;
   }
 
-  let body = null;
-  try {
-    body = await res.json();
-  } catch {
-    /* an error page that isn't JSON; handled below */
-  }
-
-  if (!res.ok) throw classifyError(res.status, body, key);
-  return body;
+  throw lastError;
 }
 
 // --- the calls --------------------------------------------------------------
@@ -168,7 +220,7 @@ async function call(path, params, { key, budget, fetchImpl = fetch, timeoutMs = 
 // two-word name matches either word and the result set is mostly noise.
 export async function searchVideos(artist, { key, budget, days = 7, max = 50, fetchImpl, now = Date.now() } = {}) {
   const publishedAfter = new Date(now - days * 86400000).toISOString();
-  const body = await call(
+  const { body, charged } = await call(
     "search",
     {
       part: "snippet",
@@ -180,11 +232,10 @@ export async function searchVideos(artist, { key, budget, days = 7, max = 50, fe
     },
     { key, budget, fetchImpl }
   );
-  // Counted after the call returns: a request that never landed cost
-  // nothing, and one that errored is accounted for by the caller's
-  // fallback rather than by double-counting here.
-  budget.searchCalls += 1;
-  budget.units += 1;
+  // Billed per attempt that reached Google, not per call: a retry after
+  // a dropped connection is free, a retry after a 500 is not.
+  budget.searchCalls += charged;
+  budget.units += charged;
 
   return (body?.items || [])
     .filter((item) => item?.id?.videoId)
@@ -201,8 +252,8 @@ export async function videoDetails(ids, { key, budget, fetchImpl } = {}) {
   const out = new Map();
   for (let i = 0; i < ids.length; i += 50) {
     const batch = ids.slice(i, i + 50);
-    const body = await call("videos", { part: "snippet", id: batch.join(","), maxResults: 50 }, { key, budget, fetchImpl });
-    budget.units += 1;
+    const { body, charged } = await call("videos", { part: "snippet", id: batch.join(","), maxResults: 50 }, { key, budget, fetchImpl });
+    budget.units += charged;
     for (const item of body?.items || []) {
       if (!item?.id) continue;
       out.set(item.id, {
@@ -223,13 +274,13 @@ export async function videoDetails(ids, { key, budget, fetchImpl } = {}) {
 // bucket, so the caller caches the answer forever rather than asking
 // again next week.
 export async function findChannel(artist, { key, budget, fetchImpl } = {}) {
-  const body = await call(
+  const { body, charged } = await call(
     "search",
     { part: "snippet", type: "channel", q: `"${artist}"`, maxResults: 1 },
     { key, budget, fetchImpl }
   );
-  budget.searchCalls += 1;
-  budget.units += 1;
+  budget.searchCalls += charged;
+  budget.units += charged;
 
   const item = (body?.items || [])[0];
   const channelId = item?.id?.channelId || item?.snippet?.channelId;

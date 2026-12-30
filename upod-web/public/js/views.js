@@ -468,6 +468,7 @@ export function contributeBranches(panel) {
     ["main", "This website, and the weekly billboard count that feeds it."],
     ["smartphone-mode", "The Android app — React under Capacitor, plus the native Java it needs."],
     ["desktop-mode", "The same app on the desktop, under Electron, with the native plugins shimmed."],
+    ["wip/*", "Parked and unfinished. Account sync is there — it would carry a library between devices, and it needs a server to hold accounts, which uPod deliberately does not have. Nothing on these branches is running anywhere."],
   ]);
   branches.appendChild(el("div", "small", "The two app branches share their source deliberately: a change made for the phone lands on the desktop on the next build. Keep them identical."));
 

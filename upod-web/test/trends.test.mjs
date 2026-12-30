@@ -23,6 +23,7 @@ import {
   UNITS_PER_DAY,
   STOP_AT_SEARCH_CALLS,
   STOP_AT_UNITS,
+  MAX_RETRIES,
 } from "../trends/youtube-api.mjs";
 import {
   SEARCH_VIDEOS,
@@ -30,6 +31,7 @@ import {
   SEARCH_CHANNEL,
   ERR_QUOTA,
   ERR_KEY,
+  ERR_SERVER,
   fakeFetch,
   searchVideosFor,
   videoDetailsFor,
@@ -378,6 +380,47 @@ is("redact removes a key it is given", redact(`key=${SECRET} failed`, SECRET), "
 // The backstop, for a key arriving from somewhere this code didn't pass.
 is("  …and any key-shaped string regardless", redact(`leaked ${SECRET}`, null), "leaked [REDACTED]");
 is("redact is safe on nothing", redact(undefined, SECRET), "");
+
+console.log("\n== retrying a hiccup, but only a hiccup ==");
+// The failure this exists for, observed in the first real run: one
+// artist of five came back "fetch failed" and scored 0, then counted
+// perfectly on a retry seconds later.
+const flaky = fakeFetch({
+  search: (n, call) => (n === 0 ? { throw: "fetch failed" } : searchVideosFor(artistOf(call.params))),
+  videos: (n, call, who) => videoDetailsFor(who),
+});
+const flakyBudget = createBudget();
+const recovered = await countMentionsApi("Ada Renn", { key: "AIzaTESTKEY", budget: flakyBudget, fetchImpl: flaky });
+is("a dropped connection is retried, not fatal", recovered.sampled, 5);
+is("  …it took two search attempts", flaky.calls.filter((c) => c.kind === "search").length, 2);
+is("  …and the dropped one cost no allowance", flakyBudget.searchCalls, 1);
+
+// Two retries, then give up: three attempts total.
+const dead = fakeFetch({ search: { throw: "fetch failed" } });
+const deadBudget = createBudget();
+let deadErr = null;
+await countMentionsApi("Ada Renn", { key: "AIzaTESTKEY", budget: deadBudget, fetchImpl: dead }).catch((e) => (deadErr = e));
+is("gives up after MAX_RETRIES", dead.calls.length, MAX_RETRIES + 1);
+ok("  …and reports the failure", /fetch failed/.test(deadErr?.message || ""), String(deadErr));
+is("  …having spent nothing", deadBudget.searchCalls, 0);
+
+// A 5xx is transient too, but it reached Google, so it is billed.
+const wobbly = fakeFetch({
+  search: (n, call) => (n === 0 ? ERR_SERVER : searchVideosFor(artistOf(call.params))),
+  videos: (n, call, who) => videoDetailsFor(who),
+});
+const wobblyBudget = createBudget();
+const afterWobble = await countMentionsApi("Ada Renn", { key: "AIzaTESTKEY", budget: wobblyBudget, fetchImpl: wobbly });
+is("a 503 is retried", afterWobble.sampled, 5);
+is("  …and both attempts are billed", wobblyBudget.searchCalls, 2);
+
+// The two that must never be retried.
+const quotaOnce = fakeFetch({ search: ERR_QUOTA });
+await countMentionsApi("Ada Renn", { key: "AIzaTESTKEY", budget: createBudget(), fetchImpl: quotaOnce }).catch(() => {});
+is("quota errors are never retried", quotaOnce.calls.length, 1);
+const keyOnce = fakeFetch({ search: ERR_KEY });
+await countMentionsApi("Ada Renn", { key: "AIzaTESTKEY", budget: createBudget(), fetchImpl: keyOnce }).catch(() => {});
+is("key errors are never retried", keyOnce.calls.length, 1);
 
 console.log("\n== quota running out mid-run ==");
 // The first two artists are counted through the API; the third trips
