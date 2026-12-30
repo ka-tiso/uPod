@@ -2,7 +2,12 @@
   "name": "upod-desktop",
   "private": true,
   "version": "1.0.0",
-  "description": "Desktop uPod — the same app as the phone, running on the laptop.",
+  "description": "Desktop uPod \u2014 the same app as the phone, running on the laptop.",
+  "homepage": "https://u-pod.pages.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ka-tiso/uPod.git"
+  },
   "type": "module",
   "main": "electron/main.cjs",
   "scripts": {
