@@ -67,6 +67,16 @@ export function initTrends(db) {
   // a search has turned it up. Older databases get the column on start.
   const cols = db.prepare("PRAGMA table_info(trend_artists)").all().map((c) => c.name);
   if (!cols.includes("youtube_url")) db.exec("ALTER TABLE trend_artists ADD COLUMN youtube_url TEXT");
+
+  // Added with the YouTube Data API path: how this week's figures were
+  // obtained, and how many of the artists had their videos' real
+  // categories read rather than guessed from titles. Without these a
+  // week counted through a broken lookup is indistinguishable from a
+  // quiet one, which is exactly what happened in 2026-W52.
+  const runCols = db.prepare("PRAGMA table_info(trend_runs)").all().map((c) => c.name);
+  // "youtube-api" | "yt-dlp" | "mixed"
+  if (!runCols.includes("method")) db.exec("ALTER TABLE trend_runs ADD COLUMN method TEXT");
+  if (!runCols.includes("verified")) db.exec("ALTER TABLE trend_runs ADD COLUMN verified INTEGER NOT NULL DEFAULT 0");
 }
 
 // ISO-8601 week, which is the only definition where "week on week"
@@ -143,8 +153,13 @@ export function makeTrendQueries(db) {
     latestWeek: db.prepare("SELECT week FROM trend_observations ORDER BY week DESC LIMIT 1"),
 
     startRun: db.prepare("INSERT INTO trend_runs (week, started_at) VALUES (?, ?)"),
-    finishRun: db.prepare("UPDATE trend_runs SET finished_at = ?, artists = ?, note = ? WHERE id = ?"),
+    finishRun: db.prepare(
+      "UPDATE trend_runs SET finished_at = ?, artists = ?, note = ?, method = ?, verified = ? WHERE id = ?"
+    ),
     lastRun: db.prepare("SELECT * FROM trend_runs ORDER BY id DESC LIMIT 1"),
+    // The artists whose channel the history already knows, so a run
+    // never pays a second search call to learn it again.
+    knownChannels: db.prepare("SELECT slug, youtube_url FROM trend_artists WHERE youtube_url IS NOT NULL"),
   };
 }
 

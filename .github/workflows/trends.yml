@@ -2,8 +2,11 @@
 # YouTube, writes the result into the site, and commits it back to main —
 # which is what makes Vercel redeploy. See upod-web/scripts/trends-job.mjs.
 #
-# Needs no secrets and no variables: there is no server to authenticate
-# to. The only permission it wants is the one to push its own commit.
+# There is no server to authenticate to, so the only permission it wants
+# is the one to push its own commit. One optional secret:
+# YOUTUBE_API_KEY. With it the count reads each video's real category
+# through the YouTube Data API; without it the job falls back to yt-dlp
+# and still runs.
 #
 # Scheduled runs only fire from the repository's default branch, which is
 # why this file has to live on main.
@@ -50,6 +53,12 @@ jobs:
       - name: Count the week
         env:
           UPOD_YTDLP: ${{ github.workspace }}/yt-dlp
+          # The official YouTube Data API key. Optional: with it, every
+          # video's real category is read and the count means what it
+          # says; without it the job falls back to yt-dlp, which is what
+          # ran before. An unset secret arrives as "" and is treated as
+          # absent, so a fork or a fresh clone still works.
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
         # Exits non-zero without writing anything if every count came back
         # empty, so a blocked run leaves last week's board up.
         run: node upod-web/scripts/trends-job.mjs ${{ inputs.limit && format('--limit {0}', inputs.limit) || '' }}
@@ -64,6 +73,7 @@ jobs:
           git add upod-web/public/data upod-web/data
           git commit -m "Trends: the week's board
 
-          Written by .github/workflows/trends.yml. The counts come from
-          yt-dlp over YouTube titles, seeded by the Billboard Hot 100."
+          Written by .github/workflows/trends.yml, seeded by the Billboard
+          Hot 100. How the videos were classified is recorded in the
+          board's own \"method\" field — see trends.json."
           git push origin HEAD:main

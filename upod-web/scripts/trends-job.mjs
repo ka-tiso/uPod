@@ -74,7 +74,13 @@ try {
     sources: { billboard: !process.argv.includes("--no-billboard"), library: false },
   });
   const result = await runOnce(db, config, { log: (line) => console.log(line) });
-  console.log(`Counted ${result.counted} artists for ${result.week}.`);
+  console.log(`Counted ${result.counted} artists for ${result.week} via ${result.method || "nothing"}.`);
+  if (result.unverified) {
+    console.warn(
+      `  Only ${result.verified}/${result.counted} artists had their video categories verified. ` +
+        `The week will publish marked "unverified".`,
+    );
+  }
   for (const p of result.problems || []) console.log(`  problem: ${p}`);
 
   // The same shapes the old /api/trends and /api/trends/suggestions
@@ -102,7 +108,18 @@ try {
     await mkdir(PUBLIC_DATA, { recursive: true });
     await mkdir(dirname(HISTORY), { recursive: true });
     const write = (name, doc) => writeFile(join(PUBLIC_DATA, name), `${JSON.stringify(doc, null, 2)}\n`);
-    await write("trends.json", { week: t.week, artists: t.artists, lastRun });
+    await write("trends.json", {
+      week: t.week,
+      // How the week was counted, so the board can be honest about it
+      // rather than presenting a yt-dlp guess and an API measurement as
+      // the same kind of number.
+      method: t.method,
+      verified: t.verified,
+      attempted: t.attempted,
+      unverified: t.unverified,
+      artists: t.artists,
+      lastRun,
+    });
     await write("suggestions.json", { week: s.week, suggestions: s.suggestions, hasRun: Boolean(lastRun?.finishedAt) });
     await copyFile(working, HISTORY);
     console.log(`Wrote public/data/trends.json and suggestions.json, and updated the history.`);

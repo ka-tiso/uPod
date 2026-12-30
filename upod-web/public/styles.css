@@ -138,6 +138,12 @@ hr{border:0;border-top:1px solid rgba(255,255,255,.18);margin:18px 0}
 .lb-head{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:14px}
 .lb-head h1{margin:0}
 .lb-head .when{font-size:14px;color:#ccc}
+/* A week whose lookups mostly failed. Warn, not error: the board is
+   still worth reading, it just isn't worth quoting. Opaque background,
+   no backdrop-filter — the Android WebView renders those as holes. */
+.unverified{border-left:3px solid var(--warn);background:rgba(255,176,32,.12);padding:10px 14px;margin:0 0 14px}
+.unverified .ui{color:var(--warn)}
+.unverified p{margin:4px 0 0;font-size:14px;color:#ddd}
 .weeks{display:flex;align-items:center;gap:4px}
 .weeks button{all:unset;cursor:pointer;min-width:44px;min-height:40px;display:grid;place-items:center;font:700 16px/1 Oswald,sans-serif;text-transform:uppercase;padding:0 10px;background:rgba(255,255,255,.08)}
 .weeks button[aria-current=true]{background:#fff;color:var(--shade)}

@@ -18,6 +18,7 @@
 import { isoWeek, weekBefore, slugify, makeTrendQueries, streakFor } from "./store.mjs";
 import { collectCandidates } from "./sources.mjs";
 import { countAll, findYtDlp, channelSearchUrl } from "./mentions.mjs";
+import { createBudget, budgetSummary } from "./youtube-api.mjs";
 import { fileURLToPath } from "node:url";
 
 export const DEFAULT_CONFIG = {
@@ -45,6 +46,11 @@ export const DEFAULT_CONFIG = {
   width: 20,
   concurrency: 2,
   ytDlp: null,
+  // The official YouTube Data API key, when there is one. With it the
+  // count reads every video's real category; without it the run falls
+  // back to yt-dlp, which is what shipped before and what still runs
+  // when the secret is absent. Never logged — see youtube-api.mjs.
+  youtubeApiKey: process.env.YOUTUBE_API_KEY || null,
 };
 
 export function loadConfig(overrides = {}) {
@@ -84,19 +90,51 @@ export async function runOnce(db, config = DEFAULT_CONFIG, { log = () => {} } = 
 
   log(`  ${candidates.length} candidates, counting ${shortlist.length}`);
 
+  // The channel each artist's own page is at, where a previous run found
+  // it. Handed to the counter so it never spends a search call relearning
+  // something the history already holds.
+  const known = new Map(q.knownChannels.all().map((r) => [r.slug, r.youtube_url]));
+  for (const candidate of shortlist) candidate.knownChannel = known.get(slugify(candidate.name)) || null;
+
+  const budget = config.youtubeApiKey ? createBudget() : null;
+  log(
+    config.youtubeApiKey
+      ? "  Counting through the YouTube Data API; yt-dlp is the fallback."
+      : "  No YOUTUBE_API_KEY — counting with yt-dlp."
+  );
+
   const bin = findYtDlp(config.ytDlp);
+  let ytDlpFailures = 0;
   const counts = await countAll(shortlist, {
     bin,
     sample: config.sample,
     width: config.width,
     concurrency: config.concurrency,
-    onProgress: (done, total, name, result) =>
+    apiKey: config.youtubeApiKey,
+    budget,
+    // Injectable so the suite can exercise the whole run — budget stops,
+    // quota fallback, the method fields — without a network.
+    fetchImpl: config.fetchImpl,
+    log,
+    onProgress: (done, total, name, result) => {
+      // yt-dlp's detailed lookup failing is the 2026-W52 bug, and it has
+      // to be loud. One line per artist, its first stderr line only: on
+      // a blocked runner this fires for all 40, and the full stderr
+      // forty times over is noise that hides the count itself.
+      if (result.detailError) {
+        ytDlpFailures += 1;
+        log(`      yt-dlp detail lookup failed for ${name}: ${String(result.detailError).split("\n")[0]}`);
+      }
       log(
         `  [${String(done).padStart(3)}/${total}] ${name} — ${result.mentions} mention${
           result.mentions === 1 ? "" : "s"
-        }${result.error ? ` (${result.error})` : ""}`
-      ),
+        }, ${result.sampled} sampled via ${result.method || "yt-dlp"}${result.error ? ` (${result.error})` : ""}`
+      );
+    },
   });
+
+  if (budget) log(`  YouTube API spend: ${budgetSummary(budget)}.`);
+  if (ytDlpFailures) log(`  yt-dlp failed its detail lookup for ${ytDlpFailures} of ${shortlist.length} artists.`);
 
   const now = Date.now();
   for (const candidate of shortlist) {
@@ -128,8 +166,36 @@ export async function runOnce(db, config = DEFAULT_CONFIG, { log = () => {} } = 
     q.setYoutube.run(counted.youtube || null, slug, counted.youtube || null);
   }
 
-  q.finishRun.run(Date.now(), shortlist.length, problems.join("; ") || null, runId);
-  return { week, counted: shortlist.length, problems };
+  // --- how this week was actually obtained ----------------------------------
+  //
+  // `verified` counts artists whose videos had their real category read,
+  // not artists who happened to score. An artist with a verified lookup
+  // and no mentions is a genuine quiet week for them, and belongs in the
+  // numerator: what is being reported is the reliability of the method,
+  // not the size of the board.
+  const counted = shortlist.map((c) => counts.get(c.name)).filter(Boolean);
+  const verified = counted.filter((c) => c.sampled > 0).length;
+  const methods = new Set(counted.map((c) => c.method || "yt-dlp"));
+  const method = methods.size === 0 ? null : methods.size > 1 ? "mixed" : [...methods][0];
+  // "Most lookups failed" — the week still publishes, because a partial
+  // board is more use than none, but it must not pass itself off as a
+  // measurement. Half is the line: at that point the board's shape is
+  // being set by whatever yt-dlp happened to manage.
+  const unverified = counted.length > 0 && verified < counted.length / 2;
+
+  log(`  Method: ${method} — ${verified}/${counted.length} artists verified${unverified ? " (week marked unverified)" : ""}.`);
+
+  q.finishRun.run(Date.now(), shortlist.length, problems.join("; ") || null, method, verified, runId);
+  return {
+    week,
+    counted: shortlist.length,
+    problems,
+    method,
+    verified,
+    unverified,
+    ytDlpFailures,
+    budget: budget ? { searchCalls: budget.searchCalls, units: budget.units, disabled: budget.disabled } : null,
+  };
 }
 
 // --- reading it back ----------------------------------------------------------
@@ -204,7 +270,23 @@ export function trendsFor(db, { week, limit = 20 } = {}) {
     .sort((a, b) => b.mentions - a.mentions || b.score - a.score)
     .slice(0, limit);
 
-  return { week: target, artists, lastRun: q.lastRun.get() || null };
+  // How the week was counted, carried out of the run record so the board
+  // can say so. Only when the latest run is actually the week being
+  // read: an older week's figures say nothing about today's method.
+  const lastRun = q.lastRun.get() || null;
+  const forThisWeek = lastRun && lastRun.week === target ? lastRun : null;
+  const verified = forThisWeek ? Number(forThisWeek.verified || 0) : 0;
+  const attempted = forThisWeek ? Number(forThisWeek.artists || 0) : 0;
+
+  return {
+    week: target,
+    artists,
+    lastRun,
+    method: forThisWeek?.method || null,
+    verified,
+    attempted,
+    unverified: Boolean(forThisWeek && attempted > 0 && verified < attempted / 2),
+  };
 }
 
 // --- the line the Agent actually says -------------------------------------------

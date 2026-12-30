@@ -226,6 +226,22 @@ export async function billboardWeek(panel) {
   );
   host.appendChild(lbHead);
 
+  // A week whose lookups mostly failed still goes up — a partial board
+  // beats none — but it does not get to look like a measurement. Said
+  // here, on the board, because this is where the numbers are read.
+  if (doc.unverified) {
+    const note = el("div", "unverified");
+    note.appendChild(el("span", "ui", "UNVERIFIED THIS WEEK"));
+    note.appendChild(
+      el(
+        "p",
+        null,
+        "Most of this week's videos couldn't be checked properly, so these counts are rougher than usual. The board is still here; treat the order as a hint rather than a result.",
+      ),
+    );
+    host.appendChild(note);
+  }
+
   const nameLink = (a) => {
     if (!a.youtube) return el("span", null, a.name);
     const link = el("a", "sb-name-link", a.name);
@@ -291,7 +307,7 @@ export async function billboardWeek(panel) {
 // 02 › How it's counted. The method, on its own page, because the board
 // is the thing people came for and the method is the thing they ask
 // about second.
-export function billboardHow(panel) {
+export async function billboardHow(panel) {
   head(panel, "How it's counted", "An eavesdropping contest. Nobody wins by selling records.");
 
   const one = block(panel, "The short version");
@@ -316,6 +332,37 @@ export function billboardHow(panel) {
     ["A quiet week keeps last week's board.", "If the count comes back with nothing, it refuses to publish rather than wipe the board clean."],
     ["Small numbers are normal.", "This counts conversation, not plays. A week where the top name hit four is an ordinary week, not a broken one."],
   ]);
+
+  // What actually did the counting this week. Two ways of reading a
+  // video's category are not equally good, and a reader comparing one
+  // week against another deserves to know which they are looking at.
+  let doc = null;
+  try {
+    const res = await fetch("/data/trends.json", { cache: "no-cache" });
+    doc = res.ok ? await res.json() : null;
+  } catch {
+    doc = null;
+  }
+  if (doc?.method) {
+    const HOW = {
+      "youtube-api": [
+        "YouTube's own API, this week.",
+        "Every video was opened and its real category read, so the music/talk split is YouTube's answer rather than our guess.",
+      ],
+      "yt-dlp": [
+        "Read off the public pages this week.",
+        "No API key was in play, so some videos were judged on their titles alone. Accurate enough for the shape of the board, less so for any single number.",
+      ],
+      mixed: [
+        "Both ways, this week.",
+        "Some artists were counted through YouTube's API and the rest off the public pages — usually because the day's API allowance ran out partway through.",
+      ],
+    };
+    const [title, detail] = HOW[doc.method] || ["Counted.", "The method for this week isn't recorded."];
+    const verified =
+      doc.attempted > 0 ? [["Checked properly.", `${doc.verified} of ${doc.attempted} artists had their videos' categories read directly.`]] : [];
+    facts(block(panel, "How this week was counted"), [[title, detail], ...verified]);
+  }
 
   const feeds = block(panel, "What it feeds");
   feeds.appendChild(el("p", null, "The same count writes the suggestions the app's Agent opens with, so the chips you see in uPod are this week's board."));

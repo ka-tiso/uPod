@@ -8,10 +8,33 @@
 // that "keeps appearing week on week" actually means, and the
 // music/not-music classification the whole count rests on.
 import { DatabaseSync } from "node:sqlite";
+import { mkdtemp, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { initTrends, isoWeek, weekBefore, slugify, makeTrendQueries, streakFor } from "../trends/store.mjs";
-import { classify, titleMentions, ownChannelUrl, channelSearchUrl } from "../trends/mentions.mjs";
+import { classify, titleMentions, ownChannelUrl, channelSearchUrl, countMentions, countMentionsApi, countAll } from "../trends/mentions.mjs";
 import { splitCredit, songChartArtists } from "../trends/sources.mjs";
-import { score, trendsFor, suggestionsFor } from "../trends/worker.mjs";
+import { score, trendsFor, suggestionsFor, runOnce, loadConfig } from "../trends/worker.mjs";
+import {
+  createBudget,
+  canCountArtist,
+  redact,
+  SEARCH_CALLS_PER_DAY,
+  UNITS_PER_DAY,
+  STOP_AT_SEARCH_CALLS,
+  STOP_AT_UNITS,
+} from "../trends/youtube-api.mjs";
+import {
+  SEARCH_VIDEOS,
+  VIDEO_DETAILS,
+  SEARCH_CHANNEL,
+  ERR_QUOTA,
+  ERR_KEY,
+  fakeFetch,
+  searchVideosFor,
+  videoDetailsFor,
+  artistOf,
+} from "./fixtures/youtube-api.mjs";
 
 let pass = 0;
 let fail = 0;
@@ -238,6 +261,205 @@ console.log("\n== sample copy ==");
 for (const s of suggestionsFor(db, { limit: 3, week: "2026-W51" }).suggestions) {
   console.log(`  "${s.text}"  → ${s.mentions} mentions, ${s.weeks}w, ${s.trend}`);
 }
+
+// ---------------------------------------------------------------------------
+// The YouTube Data API path. No network: every response is a fixture and
+// `fetch` is a stand-in that records what it was asked for.
+// ---------------------------------------------------------------------------
+
+console.log("\n== the API's categories, classified ==");
+// categoryId is the API's answer where yt-dlp gives `categories`. Both
+// must reach the same verdict, or the two paths would disagree about
+// what a mention is.
+is("categoryId 10 is music", classify({ channel: "Big Label", title: "Night Bus", categoryId: "10" }, "Ada Renn"), "music");
+is("categoryId 24 is talk", classify({ channel: "HOT 97", title: "Ada Renn on tour", categoryId: "24" }, "Ada Renn"), "talk");
+is(
+  "a review under category 10 is still talk",
+  classify({ channel: "Some Critic", title: "Ada Renn Album Review", categoryId: "10" }, "Ada Renn"),
+  "talk"
+);
+is(
+  "official audio under category 24 is still music",
+  classify({ channel: "Big Label", title: "Ada Renn - Night Bus (Official Audio)", categoryId: "24" }, "Ada Renn"),
+  "music"
+);
+is("a numeric 10 works as well as a string", classify({ channel: "X", title: "Thing", categoryId: 10 }, "Ada Renn"), "music");
+// The guarantee the API path exists for: a real category means the
+// title-only "unknown counts as music" default never fires.
+is("own channel still wins over any category", classify({ channel: "Ada Renn", title: "Ada Renn Interview", categoryId: "24" }, "Ada Renn"), "music");
+
+console.log("\n== counting an artist through the API ==");
+const api = fakeFetch({ search: SEARCH_VIDEOS, videos: VIDEO_DETAILS, channel: SEARCH_CHANNEL });
+let budget = createBudget();
+const counted = await countMentionsApi("Ada Renn", { key: "AIzaTESTKEY", budget, fetchImpl: api });
+
+// vid-unrelated doesn't name her in the title, so five of the six count.
+// Of those: own channel, Topic channel, official audio and the
+// category-10 release are music; the interview and the review are talk.
+is("mentions are the talk", counted.mentions, 2);
+is("music videos are the rest", counted.musicVideos, 3);
+is("everything checked is sampled", counted.sampled, 5);
+is("method is recorded", counted.method, "youtube-api");
+ok("the unrelated title never reached videos.list", !api.calls.find((c) => c.kind === "videos")?.params.id.includes("vid-unrelated"), api.calls.find((c) => c.kind === "videos")?.params.id);
+
+console.log("\n== own-channel detection ==");
+is("her channel, from the search result", counted.youtube, "https://www.youtube.com/channel/UC-ada");
+ok("the Topic channel was not mistaken for it", !String(counted.youtube).includes("topic"));
+// A known channel means no channel search is ever paid for.
+const noChan = fakeFetch({ search: { items: [] }, channel: SEARCH_CHANNEL });
+const cheap = createBudget();
+await countMentions("Ada Renn", { apiKey: "AIzaTESTKEY", budget: cheap, fetchImpl: noChan, knownChannel: "https://www.youtube.com/channel/UC-ada", lookupChannel: false });
+is("a known channel costs no extra search", noChan.calls.filter((c) => c.kind === "channel").length, 0);
+// Unknown, so exactly one channel search — and it is a search call.
+const lookup = fakeFetch({ search: { items: [] }, channel: SEARCH_CHANNEL });
+const chanBudget = createBudget();
+const found = await countMentions("Ada Renn", { apiKey: "AIzaTESTKEY", budget: chanBudget, fetchImpl: lookup, lookupChannel: true });
+is("one channel search when nothing is known", lookup.calls.filter((c) => c.kind === "channel").length, 1);
+is("  …and it finds her", found.youtube, "https://www.youtube.com/channel/UC-ada");
+is("  …billed as two search calls in total", chanBudget.searchCalls, 2);
+
+console.log("\n== the quota, counted in two currencies ==");
+is("one artist is one search call", budget.searchCalls, 1);
+is("  …plus a videos.list unit, and the search's own", budget.units, 2);
+ok("the key travelled in a header", api.calls.every((c) => c.key === "AIzaTESTKEY"));
+ok("  …and never in the URL", api.calls.every((c) => !c.url.includes("AIzaTESTKEY")), api.calls[0]?.url);
+
+console.log("\n== the budget stop ==");
+// At the stop line, a further artist must not be started: nobody should
+// be counted half by one method and half by the other.
+ok("room at the start of a run", canCountArtist(createBudget()));
+ok("no room at the search-call line", !canCountArtist(createBudget({ searchCalls: STOP_AT_SEARCH_CALLS })));
+ok("  …one below it is still fine", canCountArtist(createBudget({ searchCalls: STOP_AT_SEARCH_CALLS - 1 })));
+ok("no room at the unit line", !canCountArtist(createBudget({ units: STOP_AT_UNITS })));
+ok("a disabled budget stops everything", !canCountArtist(createBudget({ disabled: "quotaExceeded" })));
+// The numbers themselves, because the brief was written against the old
+// pre-June-2026 model and getting these wrong is silent.
+is("search calls are the scarce thing", SEARCH_CALLS_PER_DAY, 100);
+is("units are the roomy thing", UNITS_PER_DAY, 10000);
+
+console.log("\n== quota and key errors ==");
+const quotaFetch = fakeFetch({ search: ERR_QUOTA });
+const qBudget = createBudget();
+let logged = [];
+const afterQuota = await countMentions("Ada Renn", {
+  apiKey: "AIzaTESTKEY",
+  budget: qBudget,
+  fetchImpl: quotaFetch,
+  // A path that cannot exist, so the yt-dlp fallback fails fast instead
+  // of reaching YouTube.
+  bin: "/nonexistent/yt-dlp",
+  log: (l) => logged.push(l),
+});
+is("a quota error falls back to yt-dlp", afterQuota.method, "yt-dlp");
+ok("  …and disables the API for the rest of the run", Boolean(qBudget.disabled), String(qBudget.disabled));
+ok("  …saying so once, clearly", logged.some((l) => /allowance exhausted/.test(l) && /yt-dlp/.test(l)), JSON.stringify(logged));
+
+const keyFetch = fakeFetch({ search: ERR_KEY });
+const kBudget = createBudget();
+logged = [];
+const afterKey = await countMentions("Ada Renn", {
+  apiKey: "AIzaSyFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKE0",
+  budget: kBudget,
+  fetchImpl: keyFetch,
+  bin: "/nonexistent/yt-dlp",
+  log: (l) => logged.push(l),
+});
+is("a bad key falls back too", afterKey.method, "yt-dlp");
+ok("  …reported as the key's fault", logged.some((l) => /key rejected/.test(l)), JSON.stringify(logged));
+
+console.log("\n== the key is never printed ==");
+// Google echoes the key back inside the 400. Everything derived from
+// that message is a log line or an exception, so it has to be scrubbed.
+const SECRET = "AIzaSyFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKE0";
+ok("the fixture really does contain it", ERR_KEY.body.error.message.includes(SECRET));
+ok("the message logged does not", logged.every((l) => !l.includes(SECRET)), JSON.stringify(logged));
+ok("  …nor does what the budget recorded", !String(kBudget.disabled).includes(SECRET), String(kBudget.disabled));
+is("redact removes a key it is given", redact(`key=${SECRET} failed`, SECRET), "key=[REDACTED] failed");
+// The backstop, for a key arriving from somewhere this code didn't pass.
+is("  …and any key-shaped string regardless", redact(`leaked ${SECRET}`, null), "leaked [REDACTED]");
+is("redact is safe on nothing", redact(undefined, SECRET), "");
+
+console.log("\n== quota running out mid-run ==");
+// The first two artists are counted through the API; the third trips
+// quotaExceeded and it, and everyone after it, goes to yt-dlp. This is
+// the case a per-artist try/catch gets wrong by retrying 38 more times.
+const midRun = fakeFetch({
+  search: (n) => (n < 2 ? SEARCH_VIDEOS : ERR_QUOTA),
+  videos: VIDEO_DETAILS,
+});
+const runBudget = createBudget();
+const roster = ["Ada Renn", "Lowfield", "Mira Sol", "The Wending"].map((name) => ({ name }));
+const midCounts = await countAll(roster, {
+  apiKey: "AIzaTESTKEY",
+  budget: runBudget,
+  fetchImpl: midRun,
+  bin: "/nonexistent/yt-dlp",
+  concurrency: 1,
+  log: () => {},
+});
+const methods = roster.map((a) => midCounts.get(a.name).method);
+is("the first two are API, the rest yt-dlp", methods, ["youtube-api", "youtube-api", "yt-dlp", "yt-dlp"]);
+is("only one search was wasted on the failure", midRun.calls.filter((c) => c.kind === "search").length, 3);
+
+console.log("\n== method and unverified, on a real run ==");
+const seedPath = join(await mkdtemp(join(tmpdir(), "upod-trends-test-")), "seed.json");
+await writeFile(seedPath, JSON.stringify(["Ada Renn", "Lowfield", "Mira Sol"]));
+const sourcesOff = { billboard: false, seed: true, library: false };
+
+// A clean API run: every artist verified, method says so.
+const good = new DatabaseSync(":memory:");
+initTrends(good);
+const goodRun = await runOnce(
+  good,
+  loadConfig({
+    sources: sourcesOff,
+    seedPath,
+    youtubeApiKey: "AIzaTESTKEY",
+    // Answers about whichever artist was asked for, so all three are
+    // genuinely counted rather than three lookups for the same name.
+    fetchImpl: fakeFetch({
+      search: (n, call) => searchVideosFor(artistOf(call.params)),
+      videos: (n, call, who) => videoDetailsFor(who),
+    }),
+    concurrency: 1,
+  }),
+);
+is("method is the API", goodRun.method, "youtube-api");
+is("every artist verified", goodRun.verified, 3);
+is("  …so the week is not flagged", goodRun.unverified, false);
+const goodDoc = trendsFor(good, { limit: 10 });
+is("the board carries the method", goodDoc.method, "youtube-api");
+is("  …and the verified count", [goodDoc.verified, goodDoc.attempted], [3, 3]);
+is("  …and is not flagged", goodDoc.unverified, false);
+
+// The 2026-W52 shape: no key, yt-dlp unavailable, nothing verified.
+const bad = new DatabaseSync(":memory:");
+initTrends(bad);
+const badRun = await runOnce(bad, loadConfig({ sources: sourcesOff, seedPath, youtubeApiKey: null, ytDlp: "/nonexistent/yt-dlp", concurrency: 1 }));
+is("method falls back", badRun.method, "yt-dlp");
+is("nothing was verified", badRun.verified, 0);
+ok("so the week is flagged unverified", badRun.unverified === true, JSON.stringify(badRun));
+
+// Mixed: the first artist through the API, the rest through yt-dlp.
+const mixed = new DatabaseSync(":memory:");
+initTrends(mixed);
+const mixedRun = await runOnce(
+  mixed,
+  loadConfig({
+    sources: sourcesOff,
+    seedPath,
+    youtubeApiKey: "AIzaTESTKEY",
+    ytDlp: "/nonexistent/yt-dlp",
+    fetchImpl: fakeFetch({
+      search: (n, call) => (n < 1 ? searchVideosFor(artistOf(call.params)) : ERR_QUOTA),
+      videos: (n, call, who) => videoDetailsFor(who),
+    }),
+    concurrency: 1,
+  }),
+);
+is("method says both", mixedRun.method, "mixed");
+is("one artist verified of three", mixedRun.verified, 1);
+ok("a third verified is still unverified overall", mixedRun.unverified === true, JSON.stringify(mixedRun));
 
 console.log(`\n${pass} passed, ${fail} failed\n`);
 process.exit(fail ? 1 : 0);
