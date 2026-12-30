@@ -102,3 +102,20 @@ function writeOverride(key, value) {
 export const webUrl = () => readOverride(WEB_OVERRIDE_KEY) || WEB_URL_DEFAULT;
 export const webOverride = () => readOverride(WEB_OVERRIDE_KEY);
 export const setWebOverride = (value) => writeOverride(WEB_OVERRIDE_KEY, value);
+
+// Run the retirement check once at startup, rather than leaving it to
+// whenever something first asks for the address.
+//
+// readOverride already refuses to return a retired default, so every
+// *use* of the address was correct without this. What was not correct
+// was the stored value: on a desktop launch nothing reads the override
+// until the Agent screen opens or the logo is double-tapped, so the old
+// address sat in localStorage looking current — visible to anyone
+// inspecting storage, and one `setWebOverride("")` away from being
+// written back. Clearing it when the module loads makes "treated as
+// unset" true of the storage as well as of the behaviour.
+//
+// Module scope is the startup hook here: there is one bundle and no
+// shared entry point between the phone and desktop builds, so an import
+// is the only thing both are guaranteed to do.
+readOverride(WEB_OVERRIDE_KEY);
