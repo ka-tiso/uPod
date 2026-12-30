@@ -292,3 +292,47 @@ kbd{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 
 }
 
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---------- the art, in portrait ----------
+ *
+ * Every scene is 1920x1080. Filling a portrait phone with `cover` scales
+ * a 16:9 frame until its height fits, which on a 360x800 screen means
+ * the image is rendered 1422px wide and about three quarters of it is
+ * thrown away. What survived was rarely the subject: the Gym scene
+ * showed a barbell and a disembodied hand, and the person it is a
+ * picture of was off-screen entirely.
+ *
+ * So in portrait the art is sized to the width instead of the height,
+ * at 130% — enough to keep the figures a decent size while leaving most
+ * of the frame intact — and anchored to the top, where there is nothing
+ * else. The horizontal nudge keeps the subject in view: `side` names the
+ * EMPTY half of the frame, so the subject is in the other one.
+ *
+ * The mask fades the bottom of the art into the scene's own colour,
+ * which slideshow.js has already set from art.json. Without it the
+ * image stops at a hard horizontal line partway down the screen and
+ * reads as a mistake rather than a composition.
+ *
+ * Deliberately NOT in the block above: that one also catches a landscape
+ * phone under 760px, where the viewport is wider than it is tall and
+ * this treatment would crop the figure off the bottom instead.
+ *
+ * And width-limited to phones. A portrait tablet at 768x1024 is close
+ * enough to square that `cover` only loses about 40% of the frame and
+ * the subject still fills the screen; applying this there traded a
+ * good full-bleed composition for a band of art over dead colour. */
+@media (max-aspect-ratio:1/1) and (max-width:620px){
+  .slide{
+    background-size:130% auto;
+    background-position:50% top;
+    -webkit-mask-image:linear-gradient(180deg,#000 62%,transparent 100%);
+    mask-image:linear-gradient(180deg,#000 62%,transparent 100%);
+  }
+  /* data-side lives on .scene, not on .slide — see slideshow.js. The
+     earlier rules here said `.slide[data-side=...]`, which matches
+     nothing, so portrait has been falling back to the shorthand's
+     `center` all along: that is why a scene could show a barbell and no
+     lifter. `side` names the EMPTY half, so the subject is the other. */
+  [data-side=left] .slide{background-position:68% top}
+  [data-side=right] .slide{background-position:32% top}
+}
