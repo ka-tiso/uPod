@@ -45,9 +45,41 @@ export function normalize(raw) {
 // are also imported by tests running under plain Node.
 export const WEB_URL_DEFAULT = normalize(import.meta.env?.VITE_UPOD_WEB_URL);
 
+// Addresses this app used to ship with as its built-in default.
+//
+// An override equal to one of these is almost never a choice somebody
+// made: it is a previous build's default that an earlier migration
+// wrote into storage. Left alone it would pin that install to the old
+// address forever, which for u-pod.vercel.app means pinning Kenyan
+// users to the one address their network drops. So it is treated as
+// unset — Settings shows the box empty — and the install follows
+// VITE_UPOD_WEB_URL to wherever the site lives now.
+//
+// The retired address still works as a mirror, so anybody who genuinely
+// wanted it can type it back in and it will stick: a value typed after
+// this build is indistinguishable from one typed before, but it only
+// gets cleared once, on the first read after updating.
+const RETIRED_DEFAULTS = new Set(["https://u-pod.vercel.app"]);
+
+// Exported because the legacy migration in src/agent/suggestions.js has
+// to make the same judgement before it writes: without this it would
+// read an old "Agent suggestions" address of u-pod.vercel.app, see that
+// it differs from the current default, and helpfully pin the install to
+// the address this change exists to move people off.
+export const isRetiredDefault = (value) => RETIRED_DEFAULTS.has(normalize(value));
+
 function readOverride(key) {
   try {
-    return normalize(localStorage.getItem(key));
+    const stored = normalize(localStorage.getItem(key));
+    if (stored && RETIRED_DEFAULTS.has(stored)) {
+      try {
+        localStorage.removeItem(key);
+      } catch {
+        /* storage is readable but not writable; returning "" is still right */
+      }
+      return "";
+    }
+    return stored;
   } catch {
     return "";
   }
