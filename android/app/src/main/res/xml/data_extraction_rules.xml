@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  What may leave this device, and how.
+
+  uPod's whole claim is that nothing is uploaded and nobody is watching
+  what you play. Android's default is the opposite: with allowBackup on,
+  Auto Backup copies an app's preferences and databases to the user's
+  Google Drive. For uPod that means playlists, favourites and listening
+  history — a record of what somebody listens to, sitting in a cloud
+  account, from an app that says on its own About page that the music
+  never leaves the device.
+
+  So cloud backup is excluded outright.
+
+  Device-to-device transfer is deliberately kept. It is the case people
+  actually care about — moving to a new phone — and it is a direct
+  handset-to-handset copy that never touches a server, so it costs
+  nothing in privacy and saves somebody rebuilding their playlists by
+  hand. This separation only exists for apps targeting Android 12+,
+  which this one does.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+    </cloud-backup>
+
+    <device-transfer>
+        <include domain="file" path="." />
+        <include domain="database" path="." />
+        <include domain="sharedpref" path="." />
+    </device-transfer>
+</data-extraction-rules>
