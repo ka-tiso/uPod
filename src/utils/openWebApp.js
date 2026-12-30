@@ -14,9 +14,11 @@
 //     on its preload bridge. Nothing else will do — window.open in
 //     Electron makes another Electron window, which is emphatically not
 //     what "open the website" means.
-//   * Android: Capacitor's WebView sends an http(s) navigation it isn't
-//     configured to handle to the system browser, so a plain
-//     window.open is the whole implementation.
+//   * Android: Capacitor's WebView sends an http(s) *navigation* it
+//     isn't configured to handle to the system browser, so assigning
+//     location.href is the implementation. window.open is not — it
+//     needs onCreateWindow, which Capacitor does not implement, and it
+//     fails silently. See openExternalUrl.
 //   * A browser: a new tab.
 //
 // The address is VITE_UPOD_WEB_URL, set at build time (see
@@ -42,6 +44,18 @@ export function canOpenExternally() {
   return Boolean(desktopOpener()) || (typeof window !== "undefined" && typeof window.open === "function");
 }
 
+// Is this the app running inside Capacitor's WebView, rather than a
+// browser or the Electron build? Read off the global rather than
+// imported, so this module stays free of plugin imports and behaves the
+// same under the desktop shims.
+function isCapacitorNative() {
+  try {
+    return window.Capacitor?.isNativePlatform?.() === true;
+  } catch {
+    return false;
+  }
+}
+
 export function openExternalUrl(url) {
   const openOnDesktop = desktopOpener();
   if (openOnDesktop) {
@@ -53,11 +67,41 @@ export function openExternalUrl(url) {
       // rather than silently doing nothing.
     }
   }
+
+  // Android. This branch exists because window.open does NOT work here,
+  // despite the comment at the top of this file having claimed it was
+  // "the whole implementation" — it was, and that is why the gesture
+  // did nothing on a real phone.
+  //
+  // Capacitor sends an http(s) *navigation* it isn't configured to
+  // handle to the system browser: BridgeWebViewClient.shouldOverrideUrlLoading
+  // calls Bridge.launchIntent, which fires an ACTION_VIEW intent for any
+  // host outside the app's own and returns true, so the WebView stays
+  // where it is. A window.open never reaches that code — it goes to
+  // WebChromeClient.onCreateWindow, which Capacitor does not implement
+  // and which needs setSupportMultipleWindows anyway, so it silently
+  // returns null and nothing happens.
+  //
+  // Assigning location.href is therefore the Android implementation,
+  // and it does not navigate the app away: the bridge claims the URL
+  // first.
+  if (isCapacitorNative()) {
+    try {
+      window.location.href = url;
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   try {
     // noopener on principle: the opened page has no business holding a
     // reference back to the app's window.
-    window.open(url, "_blank", "noopener,noreferrer");
-    return true;
+    //
+    // A blocked popup returns null. Reported as a failure rather than a
+    // cheerful true, because the caller turns that into "here is where
+    // to fix it" — which beats a gesture that looks broken.
+    return Boolean(window.open(url, "_blank", "noopener,noreferrer"));
   } catch {
     return false;
   }
