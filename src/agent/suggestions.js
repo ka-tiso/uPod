@@ -26,7 +26,7 @@
 
 import { CapacitorHttp } from "@capacitor/core";
 import { Preferences } from "@capacitor/preferences";
-import { webUrl, webOverride, setWebOverride, WEB_URL_DEFAULT } from "../config/servers";
+import { webUrl, webOverride, setWebOverride, WEB_URL_DEFAULT, isRetiredDefault } from "../config/servers";
 
 const BASE_KEY = "upod_web_base";
 const CACHE_KEY = "upod_trend_suggestions";
@@ -64,7 +64,9 @@ export async function migrateLegacyWebBase() {
     const { value } = await Preferences.get({ key: BASE_KEY });
     const legacy = normalizeBase(value);
     if (!legacy) return;
-    if (!webOverride() && legacy !== WEB_URL_DEFAULT) setWebOverride(legacy);
+    // A legacy address that is simply an older build's default is not a
+    // choice worth preserving — see isRetiredDefault in config/servers.
+    if (!webOverride() && legacy !== WEB_URL_DEFAULT && !isRetiredDefault(legacy)) setWebOverride(legacy);
     await Preferences.remove({ key: BASE_KEY });
   } catch {
     /* nothing stored, or no storage: the build-time address stands */
