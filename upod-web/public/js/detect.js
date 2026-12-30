@@ -51,8 +51,20 @@ export function detectPlatform(ua = "", hints = {}) {
   // Linux, and an Android phone offered a .deb would be nobody's idea of
   // a good time.
   if (/Android/.test(s) || platform === "Android") {
+    // The user-agent string is not a reliable source for this any more.
+    // Chrome froze the Android version it reports at 10 as part of UA
+    // reduction, so every modern Chrome visitor looks like Android 10
+    // whatever they are actually running — which made this page tell a
+    // phone on Android 16 that it was on 10.
+    //
+    // The high-entropy platformVersion hint carries the real number, and
+    // is already requested alongside the ones Windows uses. The UA regex
+    // stays as the fallback for browsers that have no hints (Firefox)
+    // and for older Chrome, where the UA was still honest.
+    const hinted = Number(String(hints.platformVersion || "").split(".")[0]);
     const m = s.match(/Android\s+([0-9]+)(?:\.([0-9]+))?/);
-    const version = m ? Number(m[1]) + (m[2] ? Number(m[2]) / 10 : 0) : null;
+    const fromUa = m ? Number(m[1]) + (m[2] ? Number(m[2]) / 10 : 0) : null;
+    const version = Number.isFinite(hinted) && hinted > 0 ? hinted : fromUa;
     // A "Mobile" token is how Android distinguishes a phone from a
     // tablet; its absence is the tablet case.
     const device = /Mobile/.test(s) ? "phone" : "tablet";

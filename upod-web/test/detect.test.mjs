@@ -54,6 +54,25 @@ is("  …is a phone", detectPlatform(UA.androidPhone).device, "phone");
 is("  …version 14", detectPlatform(UA.androidPhone).androidVersion, 14);
 is("Android tablet", detectPlatform(UA.androidTablet).device, "tablet");
 is("Old Android version", detectPlatform(UA.androidOld).androidVersion, 5.1);
+// Chrome's UA reduction freezes the reported Android version at 10, so
+// a phone on 16 claimed to be on 10 and the Download page printed that.
+// The high-entropy hint carries the truth and has to win.
+is(
+  "a frozen 'Android 10' UA defers to the platformVersion hint",
+  detectPlatform("Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36", { platformVersion: "16.0.0" }).androidVersion,
+  16
+);
+// …but a browser that sends no hints must still get the UA's answer.
+is(
+  "  …and falls back to the UA when there is no hint",
+  detectPlatform(UA.androidPhone, {}).androidVersion,
+  14
+);
+is(
+  "  …an empty hint is not treated as version 0",
+  detectPlatform(UA.androidPhone, { platformVersion: "" }).androidVersion,
+  14
+);
 is("iPhone", detectPlatform(UA.iphone).os, "ios");
 is("Old iPad", detectPlatform(UA.ipadOld).os, "ios");
 is("Windows", detectPlatform(UA.win10).os, "windows");

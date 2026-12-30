@@ -5,6 +5,33 @@
 # this file and ignores vercel.json. Both have to be kept in step by
 # hand — there is no shared format. If you change one, change the other.
 
+# Everything. A static site that asks nothing of anybody can afford the
+# strictest policy there is, and saying so out loud is what stops the
+# next change quietly loosening it.
+#
+# default-src 'self' means this site may only load things from itself.
+# That is a privacy rule as much as a security one: the fonts used to
+# come from Google, which handed every visitor's IP address to a third
+# party on page load, and this header is what makes that a build error
+# rather than something nobody notices for a year.
+#
+# 'unsafe-inline' for styles only, because the menu sets element styles
+# as it renders. Scripts get no such exception and need none: there is
+# not one inline <script> on the site, only module files from here, so
+# script-src 'self' is the real article rather than a policy written to
+# look strict and then weakened until the page loads.
+#
+# frame-ancestors 'none' replaces X-Frame-Options; both are sent because
+# some older browsers only understand the latter.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; upgrade-insecure-requests
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Permissions-Policy: geolocation=(), microphone=(), camera=(), payment=(), usb=(), interest-cohort=()
+  Cross-Origin-Opener-Policy: same-origin
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+
 # The weekly board and the Agent's chips. Read cross-origin by the
 # Android and desktop apps, whose origin is not this site, so the CORS
 # header is what makes the Agent work at all rather than a nicety.
