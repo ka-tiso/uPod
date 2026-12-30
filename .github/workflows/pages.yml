@@ -1,0 +1,50 @@
+# Publishes upod-web/public to Cloudflare Pages on every push to main.
+#
+# Why a workflow rather than Cloudflare's own Git integration: connecting
+# a repository to Pages is an OAuth grant through the dashboard, and this
+# project is set up from an API token. A direct upload does the same job
+# and keeps the deploy visible in the same place as the billboard count.
+#
+# It also means the weekly Trends job redeploys the site for free: that
+# job commits trends.json to main, this one sees the push.
+#
+# The Vercel mirror (u-pod.vercel.app) deploys itself from the same push
+# through Vercel's own Git integration, and needs nothing here.
+#
+# Secret: CLOUDFLARE_API_TOKEN, an account-scoped token with
+# "Cloudflare Pages: Edit". The account id is not secret.
+
+name: Pages
+
+on:
+  push:
+    branches: [main]
+    # Nothing outside the site can change what gets uploaded, so a push
+    # that only touches the app source doesn't need a deploy.
+    paths:
+      - "upod-web/public/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Upload to Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: b9c4f7b9ad1180b48c05a3240520b5b6
+        run: |
+          npx --yes wrangler@latest pages deploy upod-web/public \
+            --project-name=u-pod \
+            --branch=main \
+            --commit-dirty=true

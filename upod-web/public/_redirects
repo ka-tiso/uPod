@@ -1,0 +1,13 @@
+# Cloudflare Pages redirects — the same five vercel.json sets.
+#
+# All of these are addresses that used to be their own pages, before the
+# site became one menu-driven document. They are kept because people
+# bookmark things and because older builds of the app link to them.
+#
+# 301, matching vercel.json's "permanent": true.
+
+/account        /                   301
+/account.html   /                   301
+/account/*      /                   301
+/install.html   /#install           301
+/trends.html    /#billboard         301

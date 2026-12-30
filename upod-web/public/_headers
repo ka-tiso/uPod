@@ -1,0 +1,20 @@
+# Cloudflare Pages headers. The same two rules vercel.json sets, so the
+# main site and the Vercel mirror behave identically.
+#
+# Vercel reads vercel.json and ignores this file; Cloudflare Pages reads
+# this file and ignores vercel.json. Both have to be kept in step by
+# hand — there is no shared format. If you change one, change the other.
+
+# The weekly board and the Agent's chips. Read cross-origin by the
+# Android and desktop apps, whose origin is not this site, so the CORS
+# header is what makes the Agent work at all rather than a nicety.
+# must-revalidate because a week-old board shown as current is worse
+# than a round trip.
+/data/*.json
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=0, must-revalidate
+
+# Scene art never changes once published — it is republished under a new
+# name instead — so it can be cached hard.
+/art/scenes/*
+  Cache-Control: public, max-age=604800, immutable
