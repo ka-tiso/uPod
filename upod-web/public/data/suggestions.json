@@ -2,15 +2,6 @@
   "week": "2026-W53",
   "suggestions": [
     {
-      "artist": "Dave",
-      "text": "Shall I find you a Dave track?",
-      "query": "Get me a Dave song",
-      "mentions": 31,
-      "weeks": 1,
-      "trend": "new",
-      "chartRank": null
-    },
-    {
       "artist": "Chris Brown",
       "text": "Chris Brown is blowing up this week — grab a song?",
       "query": "Get me a Chris Brown song",
@@ -65,26 +56,8 @@
       "chartRank": 4
     },
     {
-      "artist": "Wham!",
-      "text": "Wham! is blowing up this week — grab a song?",
-      "query": "Get me a Wham! song",
-      "mentions": 24,
-      "weeks": 1,
-      "trend": "up",
-      "chartRank": 1
-    },
-    {
-      "artist": "Burna Boy",
-      "text": "Wanna download a Burna Boy song?",
-      "query": "Get me a Burna Boy song",
-      "mentions": 23,
-      "weeks": 3,
-      "trend": "up",
-      "chartRank": null
-    },
-    {
       "artist": "Tems",
-      "text": "Fancy something by Tems?",
+      "text": "Something new from Tems?",
       "query": "Get me a Tems song",
       "mentions": 23,
       "weeks": 1,
@@ -92,8 +65,17 @@
       "chartRank": null
     },
     {
+      "artist": "Wham!",
+      "text": "Wanna download a Wham! song?",
+      "query": "Get me a Wham! song",
+      "mentions": 22,
+      "weeks": 1,
+      "trend": "up",
+      "chartRank": 1
+    },
+    {
       "artist": "Ayra Starr",
-      "text": "Ayra Starr's suddenly everywhere. Want one?",
+      "text": "Fancy something by Ayra Starr?",
       "query": "Get me an Ayra Starr song",
       "mentions": 22,
       "weeks": 1,
@@ -102,12 +84,30 @@
     },
     {
       "artist": "Hudson Westbrook",
-      "text": "Hudson Westbrook's everywhere this week — want one?",
+      "text": "Shall I find you a Hudson Westbrook track?",
       "query": "Get me a Hudson Westbrook song",
       "mentions": 22,
       "weeks": 1,
       "trend": "new",
       "chartRank": 16
+    },
+    {
+      "artist": "Burna Boy",
+      "text": "Burna Boy's everywhere this week — want one?",
+      "query": "Get me a Burna Boy song",
+      "mentions": 21,
+      "weeks": 3,
+      "trend": "up",
+      "chartRank": null
+    },
+    {
+      "artist": "Jackson 5",
+      "text": "Something new from Jackson 5?",
+      "query": "Get me a Jackson 5 song",
+      "mentions": 20,
+      "weeks": 2,
+      "trend": "up",
+      "chartRank": 11
     }
   ],
   "hasRun": true

@@ -1,8 +1,8 @@
 {
   "week": "2026-W53",
   "method": "youtube-api",
-  "verified": 40,
-  "attempted": 40,
+  "verified": 3,
+  "attempted": 3,
   "unverified": false,
   "artists": [
     {
@@ -246,36 +246,6 @@
       "score": 329
     },
     {
-      "name": "Wham!",
-      "slug": "wham",
-      "youtube": "https://www.youtube.com/channel/UCT41vlFeZ_asAUCY7BOiJVQ",
-      "youtubeIsChannel": true,
-      "mentions": 24,
-      "musicVideos": 19,
-      "sampled": 43,
-      "weeks": 1,
-      "chartRank": 1,
-      "lastWeek": 0,
-      "delta": 24,
-      "trend": "up",
-      "score": 310
-    },
-    {
-      "name": "Burna Boy",
-      "slug": "burna-boy",
-      "youtube": "https://www.youtube.com/channel/UCxN5ejlZ2YEtNd4vtQzUn1w",
-      "youtubeIsChannel": true,
-      "mentions": 23,
-      "musicVideos": 25,
-      "sampled": 48,
-      "weeks": 3,
-      "chartRank": null,
-      "lastWeek": 1,
-      "delta": 22,
-      "trend": "up",
-      "score": 293
-    },
-    {
       "name": "Tems",
       "slug": "tems",
       "youtube": "https://www.youtube.com/channel/UCTXG3rn-sauYniflUhSElUA",
@@ -289,6 +259,21 @@
       "delta": 0,
       "trend": "new",
       "score": 252
+    },
+    {
+      "name": "Wham!",
+      "slug": "wham",
+      "youtube": "https://www.youtube.com/channel/UCT41vlFeZ_asAUCY7BOiJVQ",
+      "youtubeIsChannel": true,
+      "mentions": 22,
+      "musicVideos": 18,
+      "sampled": 40,
+      "weeks": 1,
+      "chartRank": 1,
+      "lastWeek": 0,
+      "delta": 22,
+      "trend": "up",
+      "score": 290
     },
     {
       "name": "Ayra Starr",
@@ -319,6 +304,21 @@
       "delta": 0,
       "trend": "new",
       "score": 256
+    },
+    {
+      "name": "Burna Boy",
+      "slug": "burna-boy",
+      "youtube": "https://www.youtube.com/channel/UCxN5ejlZ2YEtNd4vtQzUn1w",
+      "youtubeIsChannel": true,
+      "mentions": 21,
+      "musicVideos": 27,
+      "sampled": 48,
+      "weeks": 3,
+      "chartRank": null,
+      "lastWeek": 1,
+      "delta": 20,
+      "trend": "up",
+      "score": 273
     },
     {
       "name": "Jackson 5",
@@ -381,6 +381,21 @@
       "score": 275
     },
     {
+      "name": "Brenda Lee",
+      "slug": "brenda-lee",
+      "youtube": "https://www.youtube.com/channel/UCkXkMUKWMsC5KIuAQGoCOHA",
+      "youtubeIsChannel": true,
+      "mentions": 18,
+      "musicVideos": 28,
+      "sampled": 46,
+      "weeks": 3,
+      "chartRank": 2,
+      "lastWeek": 1,
+      "delta": 17,
+      "trend": "up",
+      "score": 266
+    },
+    {
       "name": "Sienna Spiro",
       "slug": "sienna-spiro",
       "youtube": "https://www.youtube.com/results?search_query=Sienna%20Spiro&sp=EgIQAg%3D%3D",
@@ -409,21 +424,6 @@
       "delta": 0,
       "trend": "new",
       "score": 192
-    },
-    {
-      "name": "Brenda Lee",
-      "slug": "brenda-lee",
-      "youtube": "https://www.youtube.com/channel/UCkXkMUKWMsC5KIuAQGoCOHA",
-      "youtubeIsChannel": true,
-      "mentions": 16,
-      "musicVideos": 30,
-      "sampled": 46,
-      "weeks": 3,
-      "chartRank": 2,
-      "lastWeek": 1,
-      "delta": 15,
-      "trend": "up",
-      "score": 246
     },
     {
       "name": "Doja Cat",
@@ -593,7 +593,7 @@
   ],
   "lastRun": {
     "week": "2026-W53",
-    "finishedAt": 1798672979182,
-    "artists": 40
+    "finishedAt": 1798695148352,
+    "artists": 3
   }
 }
