@@ -2,11 +2,13 @@
 # YouTube, writes the result into the site, and commits it back to main —
 # which is what makes Vercel redeploy. See upod-web/scripts/trends-job.mjs.
 #
-# There is no server to authenticate to, so the only permission it wants
-# is the one to push its own commit. One optional secret:
-# YOUTUBE_API_KEY. With it the count reads each video's real category
-# through the YouTube Data API; without it the job falls back to yt-dlp
-# and still runs.
+# There is no server to authenticate to, so the permissions it wants are
+# the one to push its own commit and the one to start the Pages workflow
+# afterwards — a push made with GITHUB_TOKEN does not trigger other
+# workflows, so this job has to dispatch the deploy itself. One optional
+# secret: YOUTUBE_API_KEY. With it the count reads each video's real
+# category through the YouTube Data API; without it the job falls back to
+# yt-dlp and still runs.
 #
 # Scheduled runs only fire from the repository's default branch, which is
 # why this file has to live on main.
@@ -24,6 +26,8 @@ on:
 
 permissions:
   contents: write
+  # To dispatch the Pages workflow once the board is committed.
+  actions: write
 
 concurrency:
   group: trends
@@ -63,9 +67,11 @@ jobs:
         # empty, so a blocked run leaves last week's board up.
         run: node upod-web/scripts/trends-job.mjs ${{ inputs.limit && format('--limit {0}', inputs.limit) || '' }}
       - name: Commit the new board
+        id: commit
         run: |
           if git diff --quiet -- upod-web/public/data upod-web/data; then
             echo "Nothing changed this week."
+            echo "committed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           git config user.name "uPod trends bot"
@@ -77,3 +83,15 @@ jobs:
           Hot 100. How the videos were classified is recorded in the
           board's own \"method\" field — see trends.json."
           git push origin HEAD:main
+          echo "committed=true" >> "$GITHUB_OUTPUT"
+      - name: Deploy the new board
+        # The push above was made with GITHUB_TOKEN, and GitHub does not
+        # start workflows from such a push — otherwise a job could set
+        # itself running forever. So the deploy is asked for by name here.
+        # workflow_dispatch is the one trigger GITHUB_TOKEN may fire, which
+        # is why Pages keeps that trigger. The Cloudflare token stays in
+        # the Pages job; this job never sees it.
+        if: steps.commit.outputs.committed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run Pages --ref main

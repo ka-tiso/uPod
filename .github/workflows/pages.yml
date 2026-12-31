@@ -5,8 +5,12 @@
 # project is set up from an API token. A direct upload does the same job
 # and keeps the deploy visible in the same place as the billboard count.
 #
-# It also means the weekly Trends job redeploys the site for free: that
-# job commits trends.json to main, this one sees the push.
+# The weekly Trends job does not reach this workflow through its push:
+# it commits trends.json with GITHUB_TOKEN, and GitHub deliberately does
+# not start workflows from a push made with that token. So Trends ends by
+# dispatching this workflow by name instead — which is why the
+# workflow_dispatch trigger below is load-bearing, not just a convenience
+# for a manual redeploy.
 #
 # The Vercel mirror (u-pod.vercel.app) deploys itself from the same push
 # through Vercel's own Git integration, and needs nothing here.
